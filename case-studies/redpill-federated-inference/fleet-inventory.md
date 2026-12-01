@@ -1,5 +1,43 @@
 # Redpill `phala/*` fleet inventory — 2026-04-28
 
+> [!IMPORTANT]
+> **Historical — this fleet no longer exists.** The per-model `api.red-pill.ai` surface this
+> inventory describes has returned 502 since 2026-08-18 (see the report next to this file),
+> and the auto-refresh below stopped on 2026-07-28. RedPill's Phala-hosted models are now
+> served behind the ACI gateway at `tee.redpill.ai`. The April inventory below is kept as it was.
+
+## Current state — checked 2026-12-01
+
+Every Phala-hosted model machine behind `tee.redpill.ai` runs a production dstack image
+(`is_dev: false`), reports TCB `UpToDate`, and gets its keys from the Phala KMS. The gateway
+refuses a machine on a development image
+([private-ai-gateway #719](https://github.com/Dstack-TEE/private-ai-gateway/pull/719)), so a dev
+machine can't appear in this list.
+
+| Machine | Models | dstack OS |
+|---|---|---|
+| `deepseek-v4-1-flash-0.gpu16`, `deepseek-v4-1-flash-1.gpu16` | deepseek-v4.1-flash-1017 (+ `:unc`) | 0.6.3 |
+| `kimi-k3.usw1` | kimi-k3.1-pro | 0.6.3 |
+| `glm-5-3.gpu16` | glm-5.3 (+ `:unc`) | 0.6.4 |
+| `qwen3-8-27b.usw7-b1`, `qwen3-8-27b.usw7-d9` | qwen3.8-27b (+ uncensored) | 0.6.5 |
+| `gemma-4-26b-a4b-uncensored.use1-db` | gemma-4-26b-a4b-uncensored | 0.6.5 |
+| `*.use1-3b` (8 endpoints) | qwen-2.5-7b, kev, glm-ocr, ovisocr3, paddleocr-vl-1.6, xiaomi-ocr-0, qwen3-asr 0.6b / 1.7b | 0.6.5 |
+| `all-minilm-l6-v2.prod7` | all-minilm-l6-v2 | 0.5.15 |
+
+To recheck it yourself:
+
+```sh
+curl -s https://tee.redpill.ai/v1/aci/sessions | jq -r '.sessions[]
+  | select(.verifier_id | endswith("phala-direct/v1"))
+  | [(.channel_binding[] | select(.origin) | .origin), .claims.extra.os_image_version,
+     (.claims.extra.os_image_is_dev|tostring), .claims.extra.os_image_hash] | @tsv' | sort -u
+```
+
+Those values are the gateway's verified claims. Each session also carries the machine's original
+evidence (quote, event log, VM config), so a hash can be checked independently by resolving
+`os_image_hash` to `https://download.dstack.org/os-images/mr_<hash>.tar.gz` and reading its
+`metadata.json`.
+
 Every row below has three clickable views per model:
 
 - **report** — live JSON from Redpill's `/v1/attestation/report?model=…`.
