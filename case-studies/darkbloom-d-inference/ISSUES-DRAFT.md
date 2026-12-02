@@ -168,6 +168,8 @@ For comparison, every other CVM-backed inference provider in the broader cohort 
 - **Phala dstack apps:** 8090 endpoint per app
 - **NEAR Private AI Verifier:** same dstack pattern, plus on-chain anchor
 
+*Note from Phala, 2026-12-02: 8090 is opt-in on Phala Cloud since 2026-10-14; trust.phala.com is offline while it is redesigned; ACI services publish at `/v1/aci/attestation`.*
+
 ### Reproduce
 
 ```bash

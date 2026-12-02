@@ -16,6 +16,14 @@
 > image "installs no sshd and runs `disable_login()`". The published prod and dev 0.5.9
 > archives carry the same `openssh` strings. Treat the prod/dev distinction as resting on
 > the cryptographically bound `is_dev` flag, not on a demonstrated absence of sshd.
+>
+> *Note added by Phala, 2026-12-03. `api.red-pill.ai` no longer resolves. RedPill's current
+> surface is the ACI gateway on two release channels (stable: `tee.redpill.ai`,
+> `inference.phala.com`, `api.redpill.ai`; plus rapid), where G1 is fixed on both channels as
+> of 2026-12-02. The sshd caveat above resolves for 0.5.9: the prod archive whose
+> `sha256(sha256sum.txt)` is the attested `bd369a8c…` passes `veritysetup verify`, and its
+> rootfs has no `sshd`; the shared `openssh` strings come from `libssh` and `cryptsetup-ssh`
+> (see [os-image-0.5.9.txt](../redpill-phala-aci-gateway/evidence/2026-12-02/os-image-0.5.9.txt)).*
 
 **Server-side audit:** 2026-04-20 (verifier-shape probe)
 **Backdoor audit:** 2026-04-28 (compose-level inspection of all 21 `phala/*` models)

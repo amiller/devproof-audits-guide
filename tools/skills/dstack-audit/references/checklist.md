@@ -31,7 +31,7 @@
 - [ ] List all environment variables
 - [ ] Identify which use `${VAR}` syntax (operator-configurable)
 - [ ] Verify critical URLs don't use `${VAR}` syntax
-- [ ] Check for `allowed_envs` section
+- [ ] Check `allowed_envs` in app_compose (it lives in app-compose.json, not docker-compose.yml)
 
 ## 2. Attestation Verification
 
@@ -116,7 +116,7 @@
 - [ ] Who controls upgrades/authorization?
 
 ### 6.3 Historical Versions
-- [ ] Query ComposeHashAdded/Removed events
+- [ ] Query ComposeHashAdded/Removed events (and EpochPolicyChanged on contracts with epoch policies)
 - [ ] How many versions authorized historically?
 - [ ] Can operator downgrade to old version?
 

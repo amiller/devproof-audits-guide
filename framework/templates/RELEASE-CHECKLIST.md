@@ -41,7 +41,7 @@ docker buildx build \
 - [ ] Image uses digest (not tag): `image: yourorg/app@sha256:...`
 - [ ] No `${VAR}` for URLs that handle user data
 - [ ] Review `allowed_envs` - no security-sensitive variables
-- [ ] KMS enabled with on-chain transparency (verify `key_provider: "kms"` in app-compose.json manifest + on-chain compose hash registry)
+- [ ] KMS enabled with on-chain transparency (verify `kms_enabled: true` in app-compose.json manifest + on-chain compose hash registry)
 
 ---
 
@@ -52,16 +52,18 @@ docker buildx build \
 **CRITICAL: Use Base on-chain KMS for transparency logging**
 
 ```bash
-# New deployment
-phala cvms create \
+# New deployment (--kms base: on-chain KMS on Base)
+phala deploy \
   --name app-prod \
   --compose docker-compose.yml \
-  --vcpu 4 \
-  --memory 8192
+  --instance-type tdx.medium \
+  --kms base \
+  --private-key $PRIVATE_KEY \
+  --rpc-url https://mainnet.base.org
 
 # OR upgrade existing
-phala cvms upgrade \
-  --app-id <APP_ID> \
+phala deploy \
+  --cvm-id <CVM_ID> \
   --compose docker-compose.yml
 ```
 
@@ -83,8 +85,9 @@ phala cvms upgrade \
 
 ### 6. Trust Center
 
-Visit: `https://trust.phala.com/app/<APP_ID>`
+Visit: `https://trust.phala.com/app/<APP_ID>` (offline while it is redesigned, Dec 2026)
 
+- [ ] Guest agent (8090) opened (Domains → Guest agent → Add), or the app serves its own attestation endpoint
 - [ ] Status: "Completed"
 - [ ] Attestation timestamp is after deployment
 - [ ] Compose hash matches expected
@@ -94,16 +97,15 @@ Visit: `https://trust.phala.com/app/<APP_ID>`
 **This is the critical step for Stage 1 compliance.**
 
 ```bash
-# Check compose hash on Base
-cast call $APP_CONTRACT "getComposeHashes()" --rpc-url $BASE_RPC
-
-# Query upgrade events
+# Query upgrade events (compose hash history)
 cast logs --address $APP_CONTRACT --from-block $DEPLOY_BLOCK "ComposeHashAdded(bytes32)" --rpc-url $BASE_RPC
+# Contracts with epoch policies (DstackApp v0.6.7+) emit ComposeHashAdded only for epoch 0;
+# later epochs emit only EpochPolicyChanged(bytes32,bytes32,uint256,bool), so query that too.
 ```
 
 - [ ] Compose hash appears in on-chain registry
 - [ ] Transaction hash: `____________________________________________`
-- [ ] **If Pha KMS:** ⚠️ STOP - Pha KMS does not log publicly. Switch to Base KMS.
+- [ ] **If Pha KMS:** ⚠️ STOP - Pha KMS does not log publicly. Switch to on-chain (Base or Ethereum) KMS.
 
 ### 8. Document Chain of Trust
 
@@ -154,16 +156,21 @@ If issues discovered:
 
 ```bash
 # Check current deployment
-phala cvms info --app-id <APP_ID>
+phala cvms get <CVM_ID>
 
 # Get attestation
-phala cvms attestation --app-id <APP_ID>
+phala cvms attestation <CVM_ID>
 
-# Check 8090 metadata
+# Check 8090 metadata (only if the guest agent is opened)
 curl https://<APP_ID>-8090.<cluster>.phala.network/
 
 # Query on-chain compose hashes
-cast call $APP_CONTRACT "getComposeHashes()" --rpc-url https://sepolia.base.org
+cast logs --address $APP_CONTRACT --from-block $DEPLOY_BLOCK "ComposeHashAdded(bytes32)" --rpc-url https://mainnet.base.org
+# Contracts with epoch policies (DstackApp v0.6.7+) emit ComposeHashAdded only for epoch 0;
+# later epochs emit only EpochPolicyChanged(bytes32,bytes32,uint256,bool), so query that too.
+
+# Check for a timelock: is the app contract's owner a TimelockController?
+cast call $(cast call $APP_CONTRACT "owner()(address)" --rpc-url https://mainnet.base.org) "getMinDelay()(uint256)" --rpc-url https://mainnet.base.org
 ```
 
 ---

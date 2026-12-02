@@ -6,18 +6,23 @@ From ERC-733. **Fail any requirement = Stage 0.**
 
 ### 1. On-Chain Attestation
 - [ ] TEE attestation verified on-chain (not just Trust Center)
-- [ ] Uses Base KMS (public upgrade log) OR equivalent transparency
+- [ ] Uses Base or Ethereum KMS (public upgrade log) OR equivalent transparency
 - [ ] Compose hash recorded in immutable ledger
 
 **How to verify:**
 ```bash
-# Check KMS type in the app-compose.json manifest (visible at 8090 metadata endpoint)
-curl -s "https://$INSTANCE_ID-8090.$CLUSTER.phala.network/" | jq '.tcb_info.app_compose.key_provider'
-# Should be: "kms" (remote KMS). Note: "Base KMS" (on-chain transparency) is a
-# higher-level system built on top — verify by checking for on-chain compose hash registry.
+# Get the app-compose.json manifest: ./tools/verify-compose-hash.py (if the owner opened 8090)
+# or, for ACI services, the attestation evidence:
+curl -s "https://$HOST/v1/aci/attestation?nonce=$(openssl rand -hex 32)" | jq -j .attestation.evidence.app_compose > app-compose.json
+jq .kms_enabled app-compose.json
+# Should be: true. Which KMS is named by the key-provider event in the event log;
+# compare it with the KMS entries at https://cloud.phala.com/reference-values.
+# On-chain (Base or Ethereum) KMS also has an app contract with compose hash history.
 
 # Query on-chain registry for compose hash history
-cast call $APP_CONTRACT "getComposeHashes()" --rpc-url $BASE_RPC
+cast logs --from-block 0 --address $APP_CONTRACT "ComposeHashAdded(bytes32)" --rpc-url $BASE_RPC
+# Contracts with epoch policies (DstackApp v0.6.7+) emit ComposeHashAdded only for epoch 0;
+# later epochs emit only EpochPolicyChanged(bytes32,bytes32,uint256,bool), so query that too.
 ```
 
 ### 2. Auditable Code
@@ -58,8 +63,8 @@ grep "SOURCE_DATE_EPOCH\|rewrite-timestamp" .github/workflows/*.yml
 # Search for fallbacks
 grep -rn "fallback\|dev_mode\|hardcoded\|default.*key" --include="*.py" --include="*.ts"
 
-# Check allowed_envs in compose
-grep -A 20 "allowed_envs" docker-compose.yml
+# Check allowed_envs in the app-compose.json manifest (not docker-compose.yml)
+jq .allowed_envs app-compose.json
 # Should NOT contain SECRET, KEY, TOKEN variables
 ```
 
@@ -71,11 +76,14 @@ grep -A 20 "allowed_envs" docker-compose.yml
 
 **How to verify:**
 ```bash
-# Check AppAuth contract for timelock
-cast call $APP_CONTRACT "getTimelock()" --rpc-url $BASE_RPC
+# Check AppAuth contract for timelock: is the owner a TimelockController?
+OWNER=$(cast call $APP_CONTRACT "owner()(address)" --rpc-url $BASE_RPC)
+cast call $OWNER "getMinDelay()(uint256)" --rpc-url $BASE_RPC  # fails if the owner is not a timelock
 
 # Query upgrade events
 cast logs --from-block 0 --address $APP_CONTRACT "ComposeHashAdded(bytes32)" --rpc-url $BASE_RPC
+# Contracts with epoch policies (DstackApp v0.6.7+) emit ComposeHashAdded only for epoch 0;
+# later epochs emit only EpochPolicyChanged(bytes32,bytes32,uint256,bool), so query that too.
 ```
 
 **When this requirement applies:** the "withdraw before changes take effect" sub-item is the load-bearing one — and it only matters when the service holds **persistent data encrypted under keys the operator could later access via a governance upgrade**. The threat model is: user encrypts data today under key K held inside a TEE; operator later upgrades the TEE code to one that exfiltrates K; user's past data is now compromised. Withdraw lets the user move data out before the upgrade lands.
@@ -150,9 +158,9 @@ environment:
 }
 ```
 
-Check allowed_envs via the 8090 metadata endpoint:
+Check allowed_envs in app_compose (from `./tools/verify-compose-hash.py` if the owner opened 8090, or the ACI evidence):
 ```bash
-curl -s "https://$INSTANCE_ID-8090.$CLUSTER.phala.network/" | jq '.tcb_info.app_compose.allowed_envs'
+curl -s "https://$HOST/v1/aci/attestation?nonce=$(openssl rand -hex 32)" | jq -j .attestation.evidence.app_compose | jq .allowed_envs
 ```
 
 ---
@@ -167,10 +175,10 @@ Run this to get a quick Stage assessment:
 
 echo "=== DevProof Stage 1 Quick Check ==="
 
-# 1. KMS Type (check 8090 metadata, not docker-compose.yml)
+# 1. KMS Type (check app-compose.json from Section 1, not docker-compose.yml)
 echo -n "KMS Type: "
-KP=$(curl -s "https://$INSTANCE_ID-8090.$CLUSTER.phala.network/" | python3 -c "import sys,json; print(json.load(sys.stdin).get('tcb_info',{}).get('app_compose',{}).get('key_provider','unknown'))" 2>/dev/null)
-[ "$KP" = "kms" ] && echo "✅ KMS enabled (verify on-chain registry for Base transparency)" || echo "❌ key_provider: $KP"
+KMS=$(jq .kms_enabled app-compose.json 2>/dev/null)
+[ "$KMS" = "true" ] && echo "✅ KMS enabled (check the key-provider event for which KMS)" || echo "❌ kms_enabled: $KMS"
 
 # 2. Image Pinning
 echo -n "Image Pinning: "
@@ -183,7 +191,7 @@ URLS=$(grep -c '\${.*URL' docker-compose.yml 2>/dev/null || echo 0)
 
 # 4. Allowed Envs
 echo -n "Allowed Envs: "
-grep -q "allowed_envs" docker-compose.yml && echo "⚠️ Present (review needed)" || echo "✅ None"
+[ "$(jq '.allowed_envs // [] | length' app-compose.json 2>/dev/null)" = "0" ] && echo "✅ None" || echo "⚠️ Present (review needed)"
 
 # 5. Reproducibility
 echo -n "Reproducibility: "

@@ -1,0 +1,45 @@
+# Run 2026-12-01 ~23:45 UTC. Both channels attest os-image-hash 4597735f1a38ad8ec9f781356b88737fc052062deb7c9aaa4be89bf1b35643ca.
+
+## metadata.json from https://download.dstack.org/os-images/mr_4597735f1a38ad8ec9f781356b88737fc052062deb7c9aaa4be89bf1b35643ca.tar.gz
+{
+    "bios": "ovmf.fd",
+    "kernel": "bzImage",
+    "cmdline": "console=ttyS0 init=/init panic=1 net.ifnames=0 biosdevname=0 mce=off oops=panic pci=noearly pci=nommconf random.trust_cpu=y random.trust_bootloader=n tsc=reliable no-kvmclock dstack.rootfs_hash=05dc86831015b10b21ec0c85f398c193b360af3aca7845d91ca08e4f19973feb dstack.rootfs_size=163495936",
+    "initrd": "initramfs.cpio.gz",
+    "rootfs": "rootfs.img.verity",
+    "version": "0.5.15",
+    "git_revision": "ee82bd6a4fb5a33cb0cfe52df54b31d665f0488a",
+    "shared_ro": true,
+    "is_dev": false,
+    "ovmf_variant": "pre202505",
+    "kernel_header_normalized": true,
+    "sealed_env": true
+}
+
+## Release artifact: gh release download v0.5.15 -R Dstack-TEE/meta-dstack -p dstack-0.5.15.tar.gz -p dstack-dev-0.5.15.tar.gz
+sha256sum dstack-0.5.15/sha256sum.txt
+-> 4597735f1a38ad8ec9f781356b88737fc052062deb7c9aaa4be89bf1b35643ca   (= attested os-image-hash; same sha256sum.txt as the mr_ archive)
+(cd dstack-0.5.15 && sha256sum -c sha256sum.txt)  -> all OK
+
+veritysetup verify rootfs.img.verity rootfs.img.verity 05dc86831015b10b21ec0c85f398c193b360af3aca7845d91ca08e4f19973feb \
+  --hash-offset=163495936 --data-blocks=39916
+-> OK   (root hash and size are dstack.rootfs_hash / dstack.rootfs_size in the measured cmdline above)
+
+head -c 163495936 rootfs.img.verity > prod.sqfs; unsquashfs -l prod.sqfs | grep -E 'sshd|/ssh$|dropbear|openssh|authorized_keys'
+-> (no output; 2857 entries listed)
+same for dstack-dev-0.5.15 (is_dev: true):
+-> squashfs-root/usr/bin/ssh
+-> squashfs-root/usr/sbin/sshd
+
+## initramfs
+sha256 of initramfs.cpio.gz, prod and dev: both ecf412293daab5a3edb2be4af6eec51a09cfc388be611023bf2a2ee290a5c57c (byte-identical)
+files matching 'openssh' (case-insensitive): usr/lib/libssh.so.4.9.6 only
+ssh-related files: usr/lib/libssh.so.4*, usr/lib/cryptsetup/libcryptsetup-token-ssh.so, usr/sbin/cryptsetup-ssh (no server)
+
+## Recipes, Dstack-TEE/meta-dstack v0.5.15 (ee82bd6a4fb5a33cb0cfe52df54b31d665f0488a = git_revision above)
+meta-dstack/recipes-core/images/dstack-rootfs.bb:1       include dstack-rootfs-prod.inc
+meta-dstack/recipes-core/images/dstack-rootfs-prod.inc:2 IMAGE_FEATURES += "nologin"
+meta-dstack/recipes-core/images/dstack-dev-rootfs.bb:1   include dstack-rootfs-dev.inc
+meta-dstack/recipes-core/images/dstack-rootfs-dev.inc:3  IMAGE_INSTALL += "packagegroup-core-ssh-openssh strace tcpdump gdb gdbserver vim"
+meta-dstack/recipes-core/images/dstack-rootfs-base.inc:102-103  nologin -> ROOTFS_POSTPROCESS_COMMAND disable_login
+The prod and dev .inc files read the same at v0.5.9.

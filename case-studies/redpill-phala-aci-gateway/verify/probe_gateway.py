@@ -3,18 +3,24 @@
 
 Three checks, none of which need an API key:
 
-  G1  the legacy /v1/attestation/report endpoint returns a passing pre-ACI
-      attestation for any `model` string, including models this gateway does
-      not serve in a TEE and models that do not exist
-  G5  one attested keyset spans a TEE-only host and a host where attested
-      serving is not forced — compare the catalogs
+  G1  whether the legacy /v1/attestation/report endpoint returns a passing
+      pre-ACI attestation for a `model` this gateway doesn't serve in a TEE,
+      or for one that doesn't exist (found 2026-08-18; fixed 2026-12-02)
+  G5  whether one attested keyset spans a TEE-only host and a host where
+      attested serving is not forced — compare the catalogs and `tee_only`
   OS  resolve the RTMR3 os-image-hash against dstack's published archive and
       read the cryptographically bound is_dev flag
 
 Usage:  python probe_gateway.py
+        python probe_gateway.py --tee-host rapid.inference.phala.com \\
+            --tee-host venice.phala.com --open-host rapid.api.redpill.ai
+
+Hosts can also come from the environment: PROBE_TEE_HOSTS (comma-separated)
+and PROBE_OPEN_HOST. The first TEE host is the one G1 and OS probe.
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import io
 import json
@@ -22,10 +28,11 @@ import os
 import ssl
 import sys
 import tarfile
+import urllib.error
 import urllib.request
 
 TEE_HOSTS = ["tee.redpill.ai", "inference.phala.com"]
-OPEN_HOST = "api.redpill.ai"
+OPEN_HOST = "api.redpill.ai"  # the host that wasn't TEE-only on 2026-08-18; TEE-only since
 ARCHIVE = "https://download.dstack.org/os-images/mr_{}.tar.gz"
 
 
@@ -44,45 +51,54 @@ def keccak_address(pubkey_hex: str) -> str:
     return keys.PublicKey(bytes.fromhex(pubkey_hex[2:])).to_checksum_address().lower()
 
 
-def g1_legacy_attests_anything() -> None:
+def g1_legacy_attests_anything(tee_host: str, open_host: str) -> None:
     print("G1 — legacy /v1/attestation/report, one nonce, several model names")
     nonce = os.urandom(32).hex()
+    # A model the host lists in its own catalog, then models it does not serve.
+    served = sorted(m["id"] for m in get_json(f"https://{tee_host}/v1/models")["data"])[0]
     cases = [
-        ("tee.redpill.ai", "phala/gpt-oss-20b"),
-        ("tee.redpill.ai", "anthropic/claude-opus-5"),
-        ("tee.redpill.ai", "does/not-exist-xyz"),
-        ("api.redpill.ai", "openai/gpt-5-nano"),
+        (tee_host, served),
+        (tee_host, "anthropic/claude-opus-5"),
+        (tee_host, "does/not-exist-xyz"),
+        (open_host, "openai/gpt-5-nano"),
     ]
-    addrs = set()
+    addrs, unserved_attested = set(), 0
     for host, model in cases:
-        r = get_json(f"https://{host}/v1/attestation/report?model={model}&nonce={nonce}")
+        try:
+            r = get_json(f"https://{host}/v1/attestation/report?model={model}&nonce={nonce}")
+        except urllib.error.HTTPError as e:
+            print(f"   {host:26s} {model:34s} HTTP {e.code} (no attestation returned)")
+            continue
         addr = r["signing_address"]
         addrs.add(addr)
+        unserved_attested += model != served
         rd = r["attestation"]["report_data"]
         legacy_layout = rd == (bytes.fromhex(addr[2:]).ljust(32, b"\x00") + bytes.fromhex(nonce)).hex()
         derives = keccak_address(r["signing_public_key"]) == addr.lower()
-        print(f"   {host:22s} {model:26s} addr={addr[:12]}… "
+        print(f"   {host:26s} {model:34s} addr={addr[:12]}… "
               f"report_data_binds={legacy_layout} key_derives={derives} quote={bool(r['intel_quote'])}")
-    print(f"   -> distinct signing addresses across all model names: {len(addrs)}"
-          "  (1 means the model parameter scopes nothing)\n")
+    print(f"   -> attestations returned for models the TEE host does not serve: {unserved_attested} of {len(cases) - 1}"
+          "  (0 means the model parameter is enforced)")
+    print(f"   -> distinct signing addresses across returned attestations: {len(addrs)}\n")
 
 
-def g5_two_regimes_one_keyset() -> None:
+def g5_two_regimes_one_keyset(tee_hosts: list[str], open_host: str) -> None:
     print("G5 — one attested keyset, two serving regimes")
     digests, catalogs = {}, {}
-    for host in TEE_HOSTS + [OPEN_HOST]:
+    for host in tee_hosts + [open_host]:
         report = get_json(f"https://{host}/v1/aci/attestation?nonce={os.urandom(32).hex()}")
         digests[host] = report["workload_keyset_digest"]
         catalogs[host] = {m["id"] for m in get_json(f"https://{host}/v1/models")["data"]}
-        print(f"   {host:22s} keyset={digests[host][:24]}…  models={len(catalogs[host])}")
+        tee_only = report.get("service_capabilities", {}).get("tee_only", "not reported")
+        print(f"   {host:26s} keyset={digests[host][:24]}…  models={len(catalogs[host])}  tee_only={tee_only}")
     same = len(set(digests.values())) == 1
-    extra = catalogs[OPEN_HOST] - catalogs[TEE_HOSTS[0]]
+    extra = catalogs[open_host] - catalogs[tee_hosts[0]]
     print(f"   -> same workload keyset on every host: {same}")
-    print(f"   -> models on {OPEN_HOST} absent from the TEE-only hosts: {len(extra)}")
+    print(f"   -> models on {open_host} absent from the TEE-only hosts: {len(extra)}")
     print(f"      e.g. {sorted(extra)[:5]}\n")
 
 
-def resolve_os_image(host: str = "tee.redpill.ai") -> None:
+def resolve_os_image(host: str) -> None:
     print("OS — resolve the attested os-image-hash against dstack's published archive")
     report = get_json(f"https://{host}/v1/aci/attestation?nonce={os.urandom(32).hex()}")
     vm = json.loads(report["attestation"]["evidence"]["vm_config"])
@@ -101,14 +117,24 @@ def resolve_os_image(host: str = "tee.redpill.ai") -> None:
     print(f"   -> version {meta.get('version')}, is_dev={meta.get('is_dev')}\n")
 
 
-def main() -> int:
-    g1_legacy_attests_anything()
-    g5_two_regimes_one_keyset()
-    resolve_os_image()
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    env_tee = [h for h in os.environ.get("PROBE_TEE_HOSTS", "").split(",") if h.strip()]
+    ap.add_argument("--tee-host", action="append", dest="tee_hosts",
+                    help=f"TEE-only host, repeatable (default: {', '.join(TEE_HOSTS)})")
+    ap.add_argument("--open-host", default=os.environ.get("PROBE_OPEN_HOST", OPEN_HOST),
+                    help=f"host to compare against (default: {OPEN_HOST})")
+    args = ap.parse_args(argv)
+    tee_hosts = [h.strip() for h in (args.tee_hosts or env_tee or TEE_HOSTS)]
+
+    g1_legacy_attests_anything(tee_hosts[0], args.open_host)
+    g5_two_regimes_one_keyset(tee_hosts, args.open_host)
+    resolve_os_image(tee_hosts[0])
     print("The TDX quote itself is not checked here — run:")
-    print("  aci verify https://tee.redpill.ai --require-production-os")
+    print(f"  pap verify https://{tee_hosts[0]}   (Private AI Proxy; `aci` is its legacy alias)")
+    print("(pap has no OS policy; the OS check above resolves it)")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

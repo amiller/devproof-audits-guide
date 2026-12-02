@@ -81,7 +81,7 @@ A digest is uncheckable without knowing what it should be. The platform must exp
 deployed handler source + model/revision (+ a weights digest) at a public endpoint — today even
 *public* chutes return `code: null`. Ideally with a reproducible derivation so a verifier can
 recompute `H_app`. This is exactly dstack's pattern: `compose_hash` (measured into the quote)
-+ `app_compose` (disclosed at the 8090 endpoint) + reproducible MRs (`dstack-mr`). The
++ `app_compose` (disclosed by the guest agent on 8090 when the owner opens it, or in the app's own attestation response, e.g. ACI evidence) + reproducible MRs (`dstack-mr`). The
 inference cohort has the enclave half and is missing both the app-measurement half and the
 disclosure half.
 

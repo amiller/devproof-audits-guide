@@ -694,6 +694,7 @@ what's left is what an *unpinned* client (or a generic verifier) can't anchor.
    `https://cloud-api.phala.network/api/v1/apps/{app_id}/attestations`;
    NEAR's `cloud-api.near.ai/v1/apps/...` is `404`. A NEAR-org key signs
    each release of the manifest.
+   *Note from Phala, 2026-12-02: that route now needs a Phala Cloud login and covers only opted-in apps. Phala publishes reference values (OS images, KMS roots, gateways) at cloud.phala.com/reference-values.*
    *Consequence with pinned client:* zero — hermes already substitutes for
    this with the ad-hoc anchor file we built. *Without* a manifest: every
    other client either has to capture+pin themselves (fragmenting the

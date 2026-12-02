@@ -41,6 +41,8 @@ The "external private key" problem is the hard part — it has to come from some
 | **Multi-host HA for one app** | Yes — multiple backend CVMs sharing `app_id` behind one gateway | No — each `<container>` name maps to one CVM |
 | **Custom domain support** | Via gateway config | Via `--custom-domain` flag (TLS still pinned to per-CVM SPKI) |
 
+*Note from Phala, 2026-12-02: dstack-gateway terminates TLS only for `<app>-<port>` addresses; `-<port>s` addresses and custom domains pass TLS through and end it inside the CVM.*
+
 The TLS-terminates-in-enclave property is one of Tinfoil's stronger architectural choices: the request bytes never cross a service-operator boundary in plaintext. The trade-off is that you can't put a load balancer in front of multiple replicas of the same app — each "replica" is a distinct CVM with a distinct keypair, and clients have to choose which one to talk to.
 
 dstack's gateway is documented as a trust extension: the gateway is itself a dstack CVM with its own measurement, but a client who reaches the gateway has effectively delegated TLS termination to a separate principal. Whether that's acceptable depends on the threat model.
