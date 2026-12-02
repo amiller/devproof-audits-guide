@@ -4,7 +4,7 @@ Deployment log for [App Name]. Each entry represents a verified deployment to Ph
 
 ## Requirements for This Log
 
-1. **Use Base KMS** - On-chain transparency logging
+1. **Use on-chain (Base or Ethereum) KMS** - On-chain transparency logging
 2. **Record every deployment** - Before marking complete
 3. **Link to on-chain TX** - Proof that deployment was logged
 
@@ -20,11 +20,11 @@ Deployment log for [App Name]. Each entry represents a verified deployment to Ph
 
 ## How to Add an Entry
 
-After running `phala cvms upgrade`:
+After running `phala deploy --cvm-id <cvm-id> --compose docker-compose.yml`:
 
-1. Get compose hash from 8090:
+1. Get compose hash (from 8090 if the guest agent is opened, or the `compose-hash` event in the ACI evidence):
    ```bash
-   curl https://<app-id>-8090.<cluster>.phala.network/compose-hash
+   ./tools/verify-compose-hash.py <app-id> <cluster>
    ```
 
 2. Get TX hash from phala CLI output or query on-chain
@@ -39,9 +39,9 @@ After running `phala cvms upgrade`:
 
 To verify any deployment:
 
-1. **Check compose hash matches attestation:**
+1. **Check compose hash matches attestation** (8090 if opened; for ACI services, the `compose-hash` event in `/v1/aci/attestation`):
    ```bash
-   curl https://<app-id>-8090.<cluster>.phala.network/compose-hash
+   ./tools/verify-compose-hash.py <app-id> <cluster>
    ```
 
 2. **Verify on-chain record:**
@@ -51,7 +51,7 @@ To verify any deployment:
 3. **Compare to source:**
    ```bash
    git checkout <commit>
-   sha256sum docker-compose.yml
+   sha256sum app-compose.json  # the manifest, not docker-compose.yml
    ```
 
 ---
@@ -68,6 +68,6 @@ To verify any deployment:
 
 Without this log, users cannot answer: "What version was running on [date]?"
 
-With Pha KMS: Trust Center shows current state only. No history.
+With Pha KMS: Trust Center (offline while it is redesigned, Dec 2026) shows current state only. No history.
 
-With Base KMS + this log: Full audit trail. Every upgrade recorded on-chain.
+With on-chain KMS + this log: Full audit trail. Every upgrade recorded on-chain.

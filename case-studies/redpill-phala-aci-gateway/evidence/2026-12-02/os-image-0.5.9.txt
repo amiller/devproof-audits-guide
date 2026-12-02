@@ -1,0 +1,19 @@
+# Run 2026-12-03 by Phala. The August audit attested os-image-hash bd369a8c… (dstack 0.5.9, is_dev: false).
+
+gh release download v0.5.9 -R Dstack-TEE/meta-dstack -p dstack-0.5.9.tar.gz && tar -xzf dstack-0.5.9.tar.gz
+sha256sum dstack-0.5.9/sha256sum.txt
+-> bd369a8c2f9edb2b52dad48ac8e0b32dde5f1337c423a506b48d07403a7d8033   (= the os-image-hash attested on 2026-08-18)
+(cd dstack-0.5.9 && sha256sum -c sha256sum.txt)  -> all OK
+jq '.version, .is_dev' dstack-0.5.9/metadata.json -> "0.5.9", false
+measured cmdline: dstack.rootfs_hash=a2d0a2af747ac763d56745f81d6aba93c04112076a6c502a3a5e2b45dd8b7c96 dstack.rootfs_size=156594176
+
+veritysetup verify rootfs.img.verity rootfs.img.verity a2d0a2af747ac763d56745f81d6aba93c04112076a6c502a3a5e2b45dd8b7c96 \
+  --hash-offset=156594176 --data-blocks=38231
+-> OK
+
+head -c 156594176 rootfs.img.verity > prod.sqfs
+unsquashfs -l prod.sqfs | grep -E 'sshd|/ssh$|dropbear|openssh|authorized_keys|libssh|cryptsetup-ssh'
+-> squashfs-root/usr/lib/libssh.so.4
+-> squashfs-root/usr/lib/libssh.so.4.9.6
+-> squashfs-root/usr/sbin/cryptsetup-ssh
+   (2317 entries listed; no sshd, ssh or dropbear)

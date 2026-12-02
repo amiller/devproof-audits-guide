@@ -16,6 +16,11 @@ Run it against a TEE-only host and an open host to see the two regimes:
     python probe_receipts.py                       # tee.redpill.ai, a TEE model
     python probe_receipts.py --host api.redpill.ai --model anthropic/claude-opus-5
 
+Note from Phala, 2026-12-02: not re-run since 2026-08-18. api.redpill.ai is
+TEE-only now, so the second command is expected (not tested) to be refused rather
+than served by a commercial API. The default model below is no longer in the
+catalog; pass --model with an id from /v1/models.
+
 The key is read from REDPILL_API_KEY (or awesome-private-inference/.env) and is
 never printed. Each run costs a few tokens.
 """

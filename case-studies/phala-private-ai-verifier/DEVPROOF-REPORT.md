@@ -1,3 +1,7 @@
+> **Status from Phala, 2026-12-02: archived.** Phala archived the repository on 2026-12-02 (last code change 2026-06-10); its README now points to the private-ai-gateway docs. Its client-verifier role moved to Private AI Proxy (`pap`, [Dstack-TEE/private-ai-gateway `apps/desktop`](https://github.com/Dstack-TEE/private-ai-gateway/tree/main/apps/desktop)), which verifies ACI services; see [aci-protocol](../aci-protocol/) and [redpill-phala-aci-gateway](../redpill-phala-aci-gateway/). The gateway's own upstream verifiers keep `private-ai-verifier/*` ids in their session records; they are part of the gateway, not this SDK. The analysis below is kept as written.
+>
+> *Note from Phala, 2026-12-03: the "compose hash from server-supplied values" gap described below was in this SDK, not in dstack: the compose hash is an RTMR3 event bound by the quote, and `pap verify` replays RTMR3 and checks `sha256(app_compose)` against it. Other studies that compare against the "Phala/NEAR compose-hash gap" refer to this SDK on the Phala side.*
+
 # Phala private-ai-verifier — Audit Analysis
 
 **Audit date:** 2026-04-24

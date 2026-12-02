@@ -45,6 +45,8 @@ user ──SSH / HTTPS(Caddy, private-CA cert)──┐
               SEV-SNP; Attestation-Report header
 ```
 
+*Note from Phala, 2026-12-02: `api.redpill.ai` is now the ACI gateway's stable host (TEE-only); the linked study covers the older per-model router at `api.red-pill.ai`. See [redpill-phala-aci-gateway](../redpill-phala-aci-gateway/).*
+
 - **Hardware:** AMD **SEV-SNP** on **Azure Confidential VMs** (`az-snp`, via the vTPM HCL report). First SEV-SNP-centric case in this guide. `attestation-rs` additionally supports bare TDX/SNP, GCP TDX/SNP, Azure TDX, and a dstack backend, but the deployed product is `az-snp`.
 - **Federation:** the deployed inference path proxies to a "Confidential AI" SEV-SNP gateway, with **Redpill (Intel TDX + NVIDIA H100 CC) as a failover** — ties to [redpill-federated-inference](../redpill-federated-inference/DEVPROOF-REPORT.md).
 - **Operator boundary:** per-CVM config (SSH key, inference `baseUrl`, model) is injected at boot from **Azure IMDS userData** (`ccvm:781-799`). Whoever writes userData (the orchestrator) is the operator-controlled slot.

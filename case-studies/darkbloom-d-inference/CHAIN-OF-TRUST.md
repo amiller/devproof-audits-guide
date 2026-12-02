@@ -249,6 +249,8 @@ According to `CLAUDE.md`, prod runs on **EigenCloud (TEE)** as app `d-inference`
 
 By contrast, every other case study in this cohort that runs in a CVM publishes its attestation: Tinfoil at `atc.tinfoil.sh/attestation`, NEAR Private AI Verifier publishes Phala-style quotes, Phala apps via the trust-center. Darkbloom does not (yet).
 
+*Note from Phala, 2026-12-02: 8090 is opt-in on Phala Cloud since 2026-10-14; trust.phala.com is offline while it is redesigned; ACI services publish at `/v1/aci/attestation`.*
+
 ---
 
 ## Why "hardware" trust today is closer to "trust the coordinator did its job"

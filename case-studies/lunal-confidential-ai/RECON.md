@@ -33,6 +33,8 @@ user ──SSH / HTTPS(Caddy, private-CA cert)──┐
               Attestation-Report header                 GET api.redpill.ai/v1/attestation/report
 ```
 
+*Note from Phala, 2026-12-02: `api.redpill.ai` is now the ACI gateway's stable host (TEE-only); the linked study covers the older per-model router at `api.red-pill.ai`. See [redpill-phala-aci-gateway](../redpill-phala-aci-gateway/).*
+
 Config is applied at boot from **Azure IMDS userData** (`cmd_assign`, `ccvm:781-799`): SSH key, inference `baseUrl`, model. The orchestrator that writes userData is the operator trust boundary.
 
 ## What's claimed

@@ -39,6 +39,8 @@ This is exactly what enables Tinfoil's [proxy-server pattern](https://docs.tinfo
 
 **Generalization.** EHBP is solving a pattern that *every* TEE-on-internet platform has. dstack's `dstack-gateway` terminates TLS and forwards over WireGuard — explicitly accepting plaintext in the gateway as a trust extension. EHBP shows the alternative: keep TLS for transport but layer HPKE for end-to-end body privacy. This could plausibly be standardized as `OHTTP for TEEs` and adopted by dstack, NEAR's cloud-api, Phala's private-AI verifier, etc. None of them currently do.
 
+*Note from Phala, 2026-12-02: dstack-gateway terminates TLS only for `<app>-<port>` addresses; `-<port>s` addresses and custom domains pass TLS through and end it inside the CVM.*
+
 ---
 
 ## 2. Enclave-as-anonymizer — the web search pattern

@@ -406,6 +406,8 @@ Live attestation at `private.near.ai/v1/attestation/report` confirms it remains 
 
 **External verification exists but can't help here:** Phala's [`private-ai-verifier`](https://github.com/Phala-Network/private-ai-verifier) SDK includes a NearAI verifier that does full dstack quote validation, compose hash checks, and nonce binding for the outer boundary (ingress, chat-api, cloud-api). This proves client-side verification of those components is feasible. But no external verifier can observe or constrain cloud-api's routing — the operator controls the database that maps models to backend URLs, and nothing in the architecture limits those choices. See `ATTESTATION-GAP-ANALYSIS.md` §5 for details.
 
+*Note from Phala, 2026-12-02: the private-ai-verifier SDK is archived (no changes since 2026-06); Phala's current client verifier is `pap` (Private AI Proxy).*
+
 #### Additional Finding: PR #501 (unmerged)
 [PR #501](https://github.com/nearai/cloud-api/pull/501) reveals that backend validation errors currently **leak full user conversations in plaintext** in error responses. This is an independent data leak vector.
 

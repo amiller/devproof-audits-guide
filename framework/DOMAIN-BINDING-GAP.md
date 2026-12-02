@@ -134,5 +134,5 @@ The corrected framing: custom domains have a weaker trust model than built-in su
 
 - [Zero Trust HTTPS: Custom Domains on Phala Cloud](https://phala.com/posts/zero-trust-https-how-to-setup-custom-domains-on-phala-cloud)
 - [dstack Whitepaper: Zero Trust TLS Protocol](https://docs.phala.com/dstack/design-documents/whitepaper#zero-trust-tls-protocol)
-- [dstack Gateway source: tls_passthrough.rs](https://github.com/aspect-build/dstack/blob/main/gateway/src/tls_passthrough.rs)
+- [dstack Gateway source: tls_passthough.rs](https://github.com/Dstack-TEE/dstack/blob/next/dstack/gateway/src/proxy/tls_passthough.rs)
 - [ERC-733 Security Stages](../references/erc733-summary.md)
