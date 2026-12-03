@@ -1,0 +1,68 @@
+name: Refresh RedPill/Phala gateway status
+
+# Regenerates the live status block in the redpill-phala-aci-gateway summary
+# from the gateway's public endpoints, roughly every 72h. Replaces the old
+# fleet-status job, whose API (api.red-pill.ai) no longer exists.
+#
+# The generate job runs the vendor's verifier (pap, from npm) with a read-only
+# token and no persisted credentials. The commit job holds the write token and
+# runs no vendor code: it only copies the generated SUMMARY.md and pushes.
+# Note: GitHub disables scheduled workflows after 60 days with no repo
+# commits; this job commits on every run (the block carries a timestamp),
+# which keeps it alive.
+
+on:
+  schedule:
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-redpill-gateway-status
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Regenerate live status block
+        run: ./case-studies/redpill-phala-aci-gateway/refresh-live-status.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gateway-summary
+          path: case-studies/redpill-phala-aci-gateway/SUMMARY.md
+
+  commit:
+    needs: generate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gateway-summary
+          path: generated
+      - name: Commit if changed
+        run: |
+          doc=case-studies/redpill-phala-aci-gateway/SUMMARY.md
+          cp generated/SUMMARY.md "$doc"
+          if git diff --quiet -- "$doc"; then
+            echo "no change"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add "$doc"
+            git commit -m "redpill gateway status: auto-refresh live block"
+            git push
+          fi

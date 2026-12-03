@@ -253,6 +253,7 @@ echo "https://basescan.org/address/0xf550fdfb4eb8ad787c1bcd423f091cbb4a4431ae"
 
 # Reference implementation (what they SHOULD match):
 # https://github.com/Dstack-TEE/dstack/tree/master/kms/auth-eth/contracts
+# (note from Phala, 2026-12-02: now https://github.com/Dstack-TEE/dstack/tree/next/dstack/kms/auth-eth/contracts)
 ```
 
 **To fully verify AppAuth:** Need NEAR team to either:

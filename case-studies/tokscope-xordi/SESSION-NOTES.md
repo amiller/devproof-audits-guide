@@ -23,6 +23,8 @@ compose_hash = sha256(app_compose_str.encode('utf-8')).hexdigest()
 
 **Root cause:** This command only works for apps YOU own. For third-party auditing, use 8090 endpoint.
 
+*Note from Phala, 2026-12-02: 8090 is opt-in on Phala Cloud since 2026-10-14 and trust.phala.com is offline; see LEARNINGS.md §11.*
+
 **Added to:** LEARNINGS.md Section 11, AUDIT-GUIDE.md Step 0
 
 ### 3. Git branch HEAD ≠ deployed commit

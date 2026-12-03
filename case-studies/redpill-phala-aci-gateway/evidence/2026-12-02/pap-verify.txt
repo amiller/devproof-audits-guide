@@ -1,0 +1,23 @@
+# 2026-12-02T22:28:12Z  pap verify (private-ai-proxy 0.12.2) with the Base KMS root from cloud.phala.com/reference-values
+$ pap verify https://tee.redpill.ai --accept-subject app-id:0x89c51ab856bee41efe78c40309a4deb277a02a0f --accept-dstack-kms-root-public-key 02a335aea3df11d46ae0a373d3f26fbd1d208572ecc87e630e618dac693b7af721
+PASS  id-1         hardware quote verifies to TEE vendor root and binds report_data (dstack tdx policy) [9.1(1)] — tdx quote verified (TCB status UpToDate) and binds report_data; collateral from https://pccs.phala.network
+PASS  id-2         binding chain: keyset JCS -> digest -> statement for our nonce -> report_data [9.1(2)] — keyset digest sha256:a5dc70999a4571bbbe2765b8411e2e8f1f66659aaa25e52149e77d6f94d4cd6b; statement digest for nonce "eeccf8dbdbff06a7cdc18544dd1a974eade6fcc24689d58d10bdcab5ba2578a1" matches report_data
+PASS  id-3         keyset not expired (now < not_after) [9.1(3)] — now 1796250493 < not_after 1798838973
+PASS  id-4         source provenance connects workload to public code (dstack compose policy) [9.1(4)] — compose-hash=e9d893dc8e30a91fab7bda1563419301fe625b85309f34c1ee4363c100c99ace measured into RTMR3; repo=https://github.com/Dstack-TEE/private-ai-gateway.git commit=9bbd127fae1de738e591ee78b6cf2b68e7bd5845 (published, not rebuilt)
+PASS  id-5         private-key custody and subject per policy [9.1(5)] — receipt key held under the dstack KMS chain; measured app-id 0x89c51ab856bee41efe78c40309a4deb277a02a0f accepted
+PASS  id-6         the channel actually used is bound to the attested keyset (TLS SPKI or E2EE key) [9.1(6)] — observed SPKI dd7451eed78f36e8e230047e0e1e91955810f802fea052996fa83add370a00ce for https://tee.redpill.ai is an attested entry clients pin
+VERIFIED (6 pass)
+
+$ pap verify https://rapid.inference.phala.com --accept-subject app-id:0x6c752eebdf0bb2333e3fa1fabf3daf5c90a2f3c7 --accept-dstack-kms-root-public-key 02a335aea3df11d46ae0a373d3f26fbd1d208572ecc87e630e618dac693b7af721
+PASS  id-1         hardware quote verifies to TEE vendor root and binds report_data (dstack tdx policy) [9.1(1)] — tdx quote verified (TCB status UpToDate) and binds report_data; collateral from https://pccs.phala.network
+PASS  id-2         binding chain: keyset JCS -> digest -> statement for our nonce -> report_data [9.1(2)] — keyset digest sha256:57d31f1e94ef2e05bc3a2ba35ce8a76c0083bc8e9285d9edfd6059c3bf1c2f7d; statement digest for nonce "5029a1d9a7875f35d334d34b7d5f6256ffbabb47dbde9704ffc8255b1b9e9348" matches report_data
+PASS  id-3         keyset not expired (now < not_after) [9.1(3)] — now 1796250494 < not_after 1798819963
+PASS  id-4         source provenance connects workload to public code (dstack compose policy) [9.1(4)] — compose-hash=33b634200d7ed8fa44c6807518cce82c4e92a9c32f6abadcb9c8e0621e1c4d01 measured into RTMR3; repo=https://github.com/Dstack-TEE/private-ai-gateway.git commit=9bbd127fae1de738e591ee78b6cf2b68e7bd5845 (published, not rebuilt)
+PASS  id-5         private-key custody and subject per policy [9.1(5)] — receipt key held under the dstack KMS chain; measured app-id 0x6c752eebdf0bb2333e3fa1fabf3daf5c90a2f3c7 accepted
+PASS  id-6         the channel actually used is bound to the attested keyset (TLS SPKI or E2EE key) [9.1(6)] — observed SPKI de5cafce408e2b97102093abfafe1cd15edcb6ace552148f365c4165c773993e for https://rapid.inference.phala.com is an attested entry clients pin
+VERIFIED (6 pass)
+
+# without the custody flags (the default)
+$ pap verify https://tee.redpill.ai
+SKIP  id-5         private-key custody and subject per policy [9.1(5)] — no custody policy configured (--accept-dstack-kms-root-public-key with --accept-subject); subject: null (no policy constraints applied)
+VERIFIED (5 pass, 1 skipped: no custody policy configured)

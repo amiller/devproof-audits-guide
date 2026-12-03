@@ -50,11 +50,11 @@ See [framework/STAGE-1-CHECKLIST.md](framework/STAGE-1-CHECKLIST.md) for detaile
 | [tokscope-xordi](case-studies/tokscope-xordi/) | 0 | v1.1.2: images public, repro builds improved; still `${VAR}` image refs, Pha KMS |
 | [confer.to](case-studies/confer/) | 0 | Analysis in progress |
 | [venice-private-inference](case-studies/venice-private-inference/) | 0 | ECIES wire protocol works; `veniceai/skills` misnames it "HPKE/Noise", omits every TDX-verification step |
-| [phala-private-ai-verifier](case-studies/phala-private-ai-verifier/) | 0 | Attestation-only SDK; no E2EE code, `signing_public_key` never read, "verified" is not confidentiality |
+| [phala-private-ai-verifier](case-studies/phala-private-ai-verifier/) | 0 | Attestation-only SDK; no E2EE code, `signing_public_key` never read, "verified" is not confidentiality. *Phala, 2026-12-02: archived; Phala's client verifier is now Private AI Proxy (`pap`)* |
 | [tinfoil-confidential-inference](case-studies/tinfoil-confidential-inference/) | ~1 | Closes the Phala/NEAR compose-hash gap (config sha256 in launch-measured cmdline). Model weights are dm-verity-anchored with HF commit pinned in the attested config — runtime tampering produces EIO, no HF-by-name fetch like NEAR AI. Per-model enclaves fully attested; router has 2 externally-sourced slots (`DOMAIN`, `USAGE_REPORTER_SECRET`) — code-trace-shown to be off the prompt path |
 | [xordi-toy-example](case-studies/xordi-toy-example/) | **1** | Reference implementation with Base KMS |
-| [aci-protocol](case-studies/aci-protocol/) | — (protocol) | First **protocol** study in the guide. ACI is transparency-and-binding, not impossibility: a fully conformant service can still be Stage 0 (no upgrade history, no notice period, no transparency-log anchor). Top gap **P1**: nothing attested tells a client whether a host forces attested serving — the guard (`provider.aci_verified`) is opt-in and invisible pre-send, so a verified workload can forward your plaintext to a commercial API and disclose it afterward on a receipt that still verifies |
-| [redpill-phala-aci-gateway](case-studies/redpill-phala-aci-gateway/) | 0 | Current RedPill/Phala surface, replacing the dead `api.red-pill.ai`. Chain is sound and reproducible (quote→keyset→SPKI→measured Compose; receipts verify end-to-end; **production** dstack OS as of 2026-08-18, `is_dev:false` independently resolved). Top gap **G1**: the legacy `/v1/attestation/report` ignores its `model` parameter, returning a passing gateway-scoped attestation for `claude-opus-5` and for models that don't exist |
+| [aci-protocol](case-studies/aci-protocol/) | — (protocol) | First **protocol** study in the guide. ACI is transparency-and-binding, not impossibility: a fully conformant service can still be Stage 0 (no upgrade history, no notice period, no transparency-log anchor). Top gap **P1**: nothing attested tells a client whether a host forces attested serving — the guard (`provider.aci_verified`) is opt-in and invisible pre-send, so a verified workload can forward your plaintext to a commercial API and disclose it afterward on a receipt that still verifies. *Note from Phala, 2026-12-02: the reference gateway now reports a per-host `tee_only`; not yet in the spec or the verifier* |
+| [redpill-phala-aci-gateway](case-studies/redpill-phala-aci-gateway/) | 0 | Current RedPill/Phala surface (stage from the 2026-08-18 audit), on two release channels (stable, rapid) with published release measurements. Top open gap **G4**: upstream verification pins the platform, not the workload, and the route is chosen at runtime, so the operator decides which production CVM serves a TEE-only request. *Re-check by Phala, 2026-12-02: G1 (legacy endpoint attests any `model`), G2, G3 and G5 closed on both channels; gateway build reproduces; live status auto-refreshes in the summary* |
 | [trustedrouter-confidential-router](case-studies/trustedrouter-confidential-router/) | ~1 | First **GCP Confidential Space** study. Clean chain (Google-signed EAT JWT, `eat_nonce[0]==SHA-256(TLS leaf)`, digest==published) and routing is locked/attested (hardcoded upstream URLs, control plane can't inject). Top gap **G6**: shared ACME TLS **private key** cached in operator-readable GCS (CMEK not image-bound) → operator can MITM with the genuine cert + relayed attestation, which per-session verification cannot catch. Prompts not persisted; upgrades mooted by verify-each-session |
 
 ## Common Failures
@@ -71,7 +71,7 @@ See [LEARNINGS.md](LEARNINGS.md) for detailed patterns.
 
 ## Framework
 
-- [DOMAIN-BINDING-GAP.md](framework/DOMAIN-BINDING-GAP.md) - Custom domain routing gap (affects all dstack apps)
+- [DOMAIN-BINDING-GAP.md](framework/DOMAIN-BINDING-GAP.md) - Custom domain routing trust tiers for dstack apps (revised 2026-02-22 from "gap")
 - [APP-MEASUREMENT-HOOK.md](framework/APP-MEASUREMENT-HOOK.md) - Cross-vendor confidential-inference gap: no app-facing way to bind code/model into the quote (model substitution + prompt exfil)
 - [STAGE-1-CHECKLIST.md](framework/STAGE-1-CHECKLIST.md) - How to verify Stage 1
 - [templates/DEVPROOF-REPORT.md](framework/templates/DEVPROOF-REPORT.md) - Gap analysis template
@@ -81,20 +81,23 @@ See [LEARNINGS.md](LEARNINGS.md) for detailed patterns.
 ## Tools
 
 ### Verification Scripts
-- **[verify-compose-hash.py](tools/verify-compose-hash.py)** - Verify compose hash from 8090 endpoint
+- **[verify-compose-hash.py](tools/verify-compose-hash.py)** - Verify compose hash from 8090 endpoint (only if the owner opened it)
   ```bash
   ./tools/verify-compose-hash.py <app-id> [cluster]
   # Example: ./tools/verify-compose-hash.py f44389ef4e953f3c53847cc86b1aedc763978e83 dstack-pha-prod9
+  # ACI services: hash app_compose from the attestation response, compare with the compose-hash event
+  curl -s "https://<host>/v1/aci/attestation?nonce=$(openssl rand -hex 32)" | jq -j .attestation.evidence.app_compose | sha256sum
   ```
 
 ### External Tools
-- **Trust Center UI**: [trust.phala.com](https://trust.phala.com) - Visual attestation verification
-- **[@phala/dstack-verifier](https://github.com/Phala-Network/trust-center/tree/main/packages/verifier)** - Full attestation verification library
-- **[dstack-mr](https://github.com/kvinwang/dstack-mr)** - OS measurement computation
+- **Trust Center UI**: [trust.phala.com](https://trust.phala.com) - Visual attestation verification (offline while it is redesigned, Dec 2026; reference measurements are at [cloud.phala.com/reference-values](https://cloud.phala.com/reference-values))
+- **[Private AI Proxy](https://github.com/Dstack-TEE/private-ai-gateway/tree/main/apps/desktop) (`pap`)** - ACI client verifier: `pap verify`, `pap sessions`, `pap send` (`aci` is a legacy alias)
+- **[dstack-verifier](https://github.com/Dstack-TEE/dstack/tree/next/dstack/verifier)** - Full attestation verification service (image `ghcr.io/dstack-tee/dstack-verifier`; `POST /verify` with `quote`, `event_log`, `vm_config`, or an `attestation`)
+- **[dstack-mr](https://github.com/Dstack-TEE/dstack/tree/next/dstack/dstack-mr)** - OS measurement computation
 - **[dcap-qvl](https://github.com/Phala-Network/dcap-qvl)** - TDX quote verification
 
 ### Data Sources (for third-party auditing)
-- **8090 endpoint**: `https://<app-id>-8090.<cluster>.phala.network/` - TCB info, app_compose, event log
+- **8090 endpoint**: `https://<app-id>-8090.<cluster>.phala.network/` - TCB info, app_compose, event log. Off by default on Phala Cloud since 2026-10-14; answers only for apps whose owner turned it on ([docs](https://docs.phala.com/phala-cloud/networking/guest-agent-access))
 - **Note**: `phala cvms attestation` only works for apps you own - useless for third-party auditing
 
 ### Claude Code Skills

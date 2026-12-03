@@ -126,5 +126,5 @@ From ERC-733 Appendix F:
 - [Sparsity TEE Registry](https://github.com/sparsity-xyz/tee-registry-RI)
 
 **KMS**:
-- [Dstack KMS](https://github.com/Dstack-TEE/dstack/tree/master/kms)
+- [Dstack KMS](https://github.com/Dstack-TEE/dstack/tree/next/dstack/kms)
 - [Oasis Key Management](https://oasis.net/blog/decentralized-key-management-agents)

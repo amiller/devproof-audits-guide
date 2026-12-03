@@ -271,6 +271,8 @@ Four months later, Issue #224 remains open. The verification SDK has not been re
 
 This proves that **client-side verification of the outer boundary is technically feasible** — the tooling exists and works. A user running this SDK can confirm that dstack-ingress, chat-api, and cloud-api are legitimate TEE instances running attested code.
 
+*Note from Phala, 2026-12-02: the private-ai-verifier SDK is archived (no changes since 2026-06); Phala's current client verifier is `pap` (Private AI Proxy).*
+
 ### 5.1 What It Cannot Fix
 
 The verifier checks the components that NEAR exposes via `/v1/attestation/report`. It cannot observe or constrain cloud-api's routing decisions. The operator controls the database that maps models to `inference_url` values, and nothing in the architecture — inside or outside the CVM — constrains those choices. An external verifier can confirm cloud-api is the real cloud-api; it cannot confirm where cloud-api sends your conversation.

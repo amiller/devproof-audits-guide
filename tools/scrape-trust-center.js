@@ -1,3 +1,5 @@
+// Note: trust.phala.com is offline while it is redesigned (Dec 2026), so expect empty
+// output; the selectors below may need updating when it returns.
 const { chromium } = require('playwright');
 const fs = require('fs');
 

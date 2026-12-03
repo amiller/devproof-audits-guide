@@ -1,0 +1,53 @@
+# Gateway rebuild re-run 2026-12-02 ~17:45 UTC against the rapid channel, release gateway-rapid-2026-12-02-2 (source 9bbd127fae1de738e591ee78b6cf2b68e7bd5845).
+# Sections 1-2 are from 2026-12-01 ~23:50 UTC; the launcher (0.3.0) is unchanged.
+
+## 1. Launcher image rebuilds to the pinned digest
+git clone https://github.com/redpill-ai/private-ai-launcher && cd private-ai-launcher && git checkout 0.3.0
+  # HEAD = eba94d9bf8dbffcbbfd4e193eefb2a7c7cf22b6e
+docker buildx create --name launcher-repro --driver docker-container \
+  --driver-opt image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+SOURCE_DATE_EPOCH=0 docker buildx build --builder launcher-repro --no-cache \
+  --platform linux/amd64 --provenance=false --sbom=false \
+  --build-arg LAUNCHER_COMMIT=$(git rev-parse HEAD) \
+  --output type=oci,dest=launcher.tar,oci-mediatypes=true,rewrite-timestamp=true .
+tar -xOf launcher.tar index.json | jq -r '.manifests[0].digest'
+-> sha256:f1036f4008ade50ce894e1daa43c0cf997b534a004d014798c2cb9b782d1b236
+   (= the launcher pinned in the rapid compose and in release gateway-rapid-2026-12-01-4)
+
+## 2. GitHub build attestation
+gh attestation verify oci://ghcr.io/redpill-ai/private-ai-launcher@sha256:f1036f4008ade50ce894e1daa43c0cf997b534a004d014798c2cb9b782d1b236 \
+  --repo redpill-ai/private-ai-launcher --deny-self-hosted-runners
+-> exit 0; certificate: sourceRepositoryRef refs/tags/0.3.0, sourceRepositoryDigest eba94d9bf8dbffcbbfd4e193eefb2a7c7cf22b6e,
+   buildSignerURI .github/workflows/build-image.yml@refs/tags/0.3.0, runnerEnvironment github-hosted
+
+Stable's launcher (sha256:c083ff9e6a5ddf10f6c9e9bb1f74cc618deebecfea5208b563c574399db4637c):
+-> HTTP 404, no attestation. Its reproducibility was not checked.
+
+## 3. Gateway binary rebuilds to the reported build_output_sha256
+Rapid report: .attestation.source_provenance =
+  repo_commit          9bbd127fae1de738e591ee78b6cf2b68e7bd5845
+  image_provenance     launcher_source https://github.com/redpill-ai/private-ai-launcher@eba94d9bf8dbffcbbfd4e193eefb2a7c7cf22b6e
+                       source_sha256   df6b9eea497171a0d193e5dd2cc7d376b1fb145344a447faa59eb17d233f8e40
+  build_output_sha256  d3648a65032111475e6539b1e24c596069378b3b8722ce687bcccd652e3f31bf
+
+docker run -d --name gw-repro \
+  -e PRIVATE_AI_GATEWAY_REPO_URL=https://github.com/Dstack-TEE/private-ai-gateway.git \
+  -e PRIVATE_AI_GATEWAY_REPO_COMMIT=9bbd127fae1de738e591ee78b6cf2b68e7bd5845 \
+  -e PRIVATE_AI_GATEWAY_SOURCE_SHA256=df6b9eea497171a0d193e5dd2cc7d376b1fb145344a447faa59eb17d233f8e40 \
+  ghcr.io/redpill-ai/private-ai-launcher@sha256:f1036f4008ade50ce894e1daa43c0cf997b534a004d014798c2cb9b782d1b236
+# wait for the build, then:
+docker exec gw-repro cat /etc/git-launcher/gateway.conf
+REPO_URL=https://github.com/Dstack-TEE/private-ai-gateway.git
+COMMIT_SHA=9bbd127fae1de738e591ee78b6cf2b68e7bd5845
+WORK_DIR=/work/gateway
+LAUNCHER_SOURCE=https://github.com/redpill-ai/private-ai-launcher@eba94d9bf8dbffcbbfd4e193eefb2a7c7cf22b6e
+BUILD_OUTPUT_SHA256=d3648a65032111475e6539b1e24c596069378b3b8722ce687bcccd652e3f31bf
+SOURCE_SHA256=df6b9eea497171a0d193e5dd2cc7d376b1fb145344a447faa59eb17d233f8e40
+-> BUILD_OUTPUT_SHA256 matches the attested build_output_sha256.
+   (The gateway then exits because no runtime config is mounted; only the build is being checked.)
+
+Stable (release gateway-stable-2026-12-02-2, checked ~22:25 UTC) reports the same repo_commit, source_sha256,
+launcher_source and build_output_sha256 d3648a65…, with the same launcher image f1036f40…, so this rebuild covers it too.
+
+Earlier rapid releases reproduced the same way: source ac3f60cb… -> d446e2508c3b648cbce690ce909cabcb4d19397ea82c9f03f9c74412c8d0fff2 (2026-12-02 morning),
+source 23745193… -> 07c9fa788dd08e2c5286e5b3163a1df4100bac56e50044d5b0779ca4111abae0 (2026-12-01).

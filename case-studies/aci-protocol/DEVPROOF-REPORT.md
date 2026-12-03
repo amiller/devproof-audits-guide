@@ -45,6 +45,8 @@ The guard works when invoked: the same request with `provider.aci_verified: true
 
 **Suggested fix:** put the effective serving policy for the requested host in `service_capabilities` as a typed field, and have §9.1 appraise it. A client should be able to learn "this host forces attested serving" from the same document that proves the workload — not from a Compose blob it would have to parse itself, and not from a receipt that arrives after the prompt.
 
+*Note from Phala, 2026-12-02: half done. The reference gateway reports `service_capabilities.tee_only` for the requested host ([#739](https://github.com/Dstack-TEE/private-ai-gateway/pull/739); live on both channels). Like the other `service_capabilities` fields it is read over the attested, SPKI-pinned channel and not committed by the quote. The spec doesn't define it yet and `pap verify` doesn't appraise it. `api.redpill.ai`, the host demonstrated above, is TEE-only as of 2026-12-02.*
+
 ### P2 — The session list hands out ids that don't verify
 
 §8.1 abbreviates list entries: each keeps its `session_id` and `evidence.digest`, and drops `evidence.data`. The spec is explicit that "an abbreviated entry does not hash to its id — fetch the full record to verify." So the list serves a content address next to content that isn't the content it addresses.
@@ -63,6 +65,8 @@ The deployment's second legacy surface makes the point twice. `spec/related-work
 
 **Suggested fix:** add a semantic clause — a compatibility surface MUST NOT assert, or appear to assert, a binding the ACI surface does not support, and MUST NOT weaken a documented predecessor convention without removing the endpoint. Concretely: if the legacy shape was per-model and the ACI service is an aggregator whose quote is gateway-scoped, the legacy endpoint should stop accepting a model parameter rather than ignore it.
 
+*Note from Phala, 2026-12-02: the deployment adopted the concrete suggestion. The legacy endpoint answers a `model` only on a TEE-only host whose catalog lists it, and returns 404 otherwise ([#738](https://github.com/Dstack-TEE/private-ai-gateway/pull/738); live on both channels). The spec's "Non-ACI surfaces" rule is unchanged, so the protocol-level gap stands.*
+
 ### P4 — "Accepted" collapses integrity and policy *(presentation)*
 
 §9.2 separates them properly: steps 1–2 are record integrity, steps 3–4 are *your* policy. The reference client's JSON keeps the split too (`integrity_ok` and `unmet_claims` are distinct fields). Its human output does not — it prints `ACCEPTED` and a tally, so a live session whose `tcb_up_to_date` is `refuted` from `hardware_proven` prints as accepted alongside a clean one. Fifteen NEAR-gateway sessions read exactly that today.
@@ -71,11 +75,15 @@ The collapse then propagates: PR #12 rendered it as "every non-Chutes record pas
 
 **Suggested fix:** have the CLI print policy outcomes beside integrity, e.g. `ACCEPTED (integrity) — 1 claim unmet: tcb_up_to_date refuted`.
 
+*Note from Phala, 2026-12-02: partly adopted. `pap sessions` prints each claim's status and source under the verdict and separates integrity from unmet claims on rejection; a refuted claim that isn't required still reads `ACCEPTED`. Live NEAR sessions now read `asserted`.*
+
 ### P5 — The chain terminates at an unreproduced build, by design
 
 Everything above the hardware quote is enforced by the measured code: receipt hashing, route enforcement, session recording, `aci_verified`. §9.1(4) proves *which source* the workload declares; §11 concedes verification "cannot vouch for it." Reproducible builds are referenced (§12, Sigstore / reproducible builds / OpenSSF Model Signing) but never required for conformance.
 
 So a conformant ACI service's integrity claims reduce to: the operator's build of the declared source behaves as the reviewed source says. That is a real constraint — the source is public and the commit is measured — and it is not the same as proof. Worth stating plainly in the guide, because the protocol's artifacts (signatures, content addresses, hash chains) read much stronger than the reduction.
+
+*Note from Phala, 2026-12-02: on the reference gateway the build now reproduces: the report carries the launcher commit, a source digest and `build_output_sha256`, and rebuilding the declared source with the attested launcher gives the same hash. The spec still doesn't require it.*
 
 ### P6 — A rewrite is a boolean, never an explanation *(minor)*
 
