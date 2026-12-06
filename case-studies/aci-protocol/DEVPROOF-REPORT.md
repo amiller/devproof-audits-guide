@@ -99,6 +99,8 @@ A client cannot apply such a policy. It learns that the bytes changed, never how
 
 - **No non-repudiation** (§11): `served_at` is self-asserted, nothing orders receipts. Disclosed, with SCITT/COSE receipts named as the anticipated fix.
 - **`gpu_attested` doesn't bind the GPU to the CPU TEE** (§8.3, §11). Disclosed in the claim's own definition.
+
+  *Note from Phala, 2026-12-06: the spec renamed and redefined this claim as `no_unattested_accelerators` ([#748](https://github.com/Dstack-TEE/private-ai-gateway/pull/748)): no GPU or NVSwitch attached to a TEE that sees the plaintext is outside a verified confidential-computing attestation. It is `unknown` when the GPU evidence can't show it covers every attached accelerator. For Phala's own machines it rests on a boot-time GPU attestation recorded in the quote. The gateway reports it from its next release.*
 - **Metadata exposure** — the service sees IPs, credentials, timing; OHTTP named as the composable fix (§11).
 - **E2EE v2 is a stopgap** — flagged in-document with a support horizon and a migration note (§6).
 - **Custody policy is deployment-defined** (§3.3). The spec requires verifier policies to specify how custody is checked; it does not check for you. That's the right layering, and it's why the public client's skip is a client gap, not a spec gap.
