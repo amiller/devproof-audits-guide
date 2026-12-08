@@ -4,14 +4,17 @@ Quick reference for auditing dstack/Phala TEE applications.
 
 ## Step 0: Fetch Deployed Configuration
 
-**Important:** You don't need account access to audit a dstack app. All metadata is public via the 8090 endpoint.
+**Important:** You don't need account access to audit a dstack app whose metadata is published. On Phala Cloud the 8090 endpoint has been off by default since 2026-10-14, after the [guest-agent incident](https://phala.com/posts/2026-10-post-mortem-dstack-guest-agent-vulnerability); it answers only for apps whose owner turned it on ([docs](https://docs.phala.com/phala-cloud/networking/guest-agent-access)). ACI services publish the same evidence at `/v1/aci/attestation`, bound to your nonce: `.attestation.evidence` carries `app_compose` (whose SHA-256 is the `compose-hash` event), `event_log` (`app-id`, `key-provider`, `os-image-hash`), `quote` and `vm_config`, so the checks below apply to those fields (the JSON paths differ).
 
 ```bash
-# Verify compose hash and fetch app_compose
+# Verify compose hash and fetch app_compose (needs the owner to have opened 8090)
 ./tools/verify-compose-hash.py <app-id> <cluster>
 
 # Example:
 ./tools/verify-compose-hash.py f44389ef4e953f3c53847cc86b1aedc763978e83 dstack-pha-prod9
+
+# ACI services: hash app_compose from the attestation response (compare with the compose-hash event)
+curl -s "https://<host>/v1/aci/attestation?nonce=$(openssl rand -hex 32)" | jq -j .attestation.evidence.app_compose | sha256sum
 ```
 
 This gives you:
@@ -25,8 +28,10 @@ This gives you:
 **Note:** `phala cvms attestation` only works for apps you own - useless for third-party auditing.
 
 For full attestation verification, use the trust-center:
-- UI: `https://trust.phala.com/app/<app-id>`
-- API: `@phala/dstack-verifier` package
+- UI: `https://trust.phala.com/app/<app-id>` (offline while it is redesigned, Dec 2026)
+- API: dstack-verifier (image `ghcr.io/dstack-tee/dstack-verifier`, `POST /verify` with `quote`, `event_log`, `vm_config`, or an `attestation`); for ACI services, `pap verify`
+
+Reference measurements (OS images, KMS roots) are published at [cloud.phala.com/reference-values](https://cloud.phala.com/reference-values).
 
 ## The Core Question
 
@@ -130,7 +135,7 @@ grep -rn "recover_message\|verify_signature\|ecdsa\|secp256k1" --include="*.py"
 
 **FIRST: Check if you can even verify the image:**
 ```bash
-# Get deployed app_compose
+# Get deployed app_compose (8090 must be opened by the owner; for ACI services use the /v1/aci/attestation one-liner in Step 0)
 ./tools/verify-compose-hash.py <app-id> <cluster>
 
 # Look at docker_compose_file - are images hardcoded or ${VAR}?

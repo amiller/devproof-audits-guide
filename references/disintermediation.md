@@ -67,7 +67,7 @@ DevProof is like a warrant canary—proving **absence** rather than detecting pr
 | "Is this secure from attackers?" | "Is the developer constrained?" |
 | Find the bugs | Verify the trust model |
 
-The on-chain upgrade logs (Base KMS) are the canary: "If I change anything, it shows up here."
+The on-chain upgrade logs (Base or Ethereum KMS) are the canary: "If I change anything, it shows up here."
 
 ---
 
@@ -102,4 +102,4 @@ Ask: **Can the developer, at any point after deployment, compromise user privacy
 If yes → Stage 0 (ruggable)
 If no → Stage 1 (dev-proof)
 
-The public trace requirement is why **Base KMS > Pha KMS**: every compose hash change is logged on-chain, queryable forever.
+The public trace requirement is why **Base or Ethereum KMS > Pha KMS**: every compose hash change is logged on-chain, queryable forever.

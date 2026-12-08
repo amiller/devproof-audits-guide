@@ -162,6 +162,9 @@ Individual app IDs are **not** visible in CT logs because clusters use wildcard 
 ```bash
 # Deploy with Base KMS
 phala cvms upgrade --app-id $APP_ID --compose docker-compose.yml --kms base
+# Note from Phala, 2026-12-02: `phala cvms upgrade` is deprecated. The KMS is chosen when an app is created
+# (`phala deploy --kms base …`) and can't be switched on upgrade; upgrades are
+# `phala deploy --cvm-id <id> --compose docker-compose.yml`.
 ```
 
 This creates an on-chain record for every compose hash update.

@@ -278,6 +278,8 @@ Call `emit_event("inner-compose-hash", sha256_of_yaml)` after each `/compose/up`
 **cloud-api: verify backend TDX quotes (Issue #224)**
 Run `check_tdx_quote` on each backend's attestation before accepting its signing key into the pool. The `private-ai-verifier` SDK already implements this correctly and can be called from Rust via subprocess or FFI.
 
+*Note from Phala, 2026-12-02: the private-ai-verifier SDK is archived (no changes since 2026-06); Phala's current client verifier is `pap` (Private AI Proxy).*
+
 **nearai-cloud-verifier: verify model TDX quote before using signing key**
 In `fetch_model_public_key`, call `check_tdx_quote(model_attestation)` and verify `report_data` before returning `signing_public_key`. Two lines of code; closes the client-side TOFU gap.
 
