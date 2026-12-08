@@ -1,5 +1,7 @@
 # RedPill / Phala shared ACI gateway — DevProof Summary
 
+> **Re-check, 2026-12-02:** Phala, the audited party, re-ran this study's checks and reports G1, G2, G3 and G5 fixed on the current deployment and G4 open; see [PHALA-RECHECK-2026-12-02.md](PHALA-RECHECK-2026-12-02.md) and [evidence/2026-12-02/](evidence/2026-12-02/). This report has not yet been re-assessed.
+
 **What:** One dstack TDX CVM serving three hostnames — `tee.redpill.ai`, `inference.phala.com`, `api.redpill.ai` — under one attested workload keyset. It is an aggregator: your prompt terminates here and is forwarded to a model backend (Phala direct, NEAR, Chutes, SecretAI, Tinfoil), with the hop recorded as a re-fetchable attested session. This replaces the old `api.red-pill.ai` per-model attestation surface, which is dead (502 everywhere) and which the [redpill-federated-inference](../redpill-federated-inference/) study audited.
 
 **Verdict: ❌ Stage 0 — but note what got fixed.** The ACI chain here is genuinely sound and reproducible by a third party: the quote verifies to Intel's root, the keyset digest recomputes, the live TLS SPKI for each hostname is in the attested keyset, the Compose is measured into RTMR3 with all four images digest-pinned. The gateway also moved from the dstack **dev** OS to the **production** OS between 2026-08-13 and 2026-08-18, closing the operator root-SSH path that was the previous headline finding. Verified independently: the `is_dev: false` flag is cryptographically bound to the attested `os_image_hash`.

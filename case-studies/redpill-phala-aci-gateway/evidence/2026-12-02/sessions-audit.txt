@@ -1,0 +1,15 @@
+# 2026-12-02T22:28:28Z  pap sessions <host> --json (private-ai-proxy 0.12.2), grouped by verifier
+## tee.redpill.ai
+0g-private-computer/native-e2ee/v1	n=1	accepted=1	integrity_ok=1	tcb_up_to_date=asserted:1
+private-ai-verifier/chutes/v1	n=38	accepted=38	integrity_ok=38	tcb_up_to_date=asserted:38
+private-ai-verifier/near-ai-gateway/v1	n=3	accepted=3	integrity_ok=3	tcb_up_to_date=asserted:3
+private-ai-verifier/phala-direct/v1	n=24	accepted=24	integrity_ok=24	tcb_up_to_date=asserted:24
+private-ai-verifier/tinfoil/v1	n=1	accepted=1	integrity_ok=1	tcb_up_to_date=asserted:1
+privatemode-proxy/co-deployed-contrast/v1	n=1	accepted=1	integrity_ok=1	tcb_up_to_date=unknown:1
+## rapid.inference.phala.com
+0g-private-computer/native-e2ee/v1	n=1	accepted=1	integrity_ok=1	tcb_up_to_date=asserted:1
+private-ai-verifier/chutes/v1	n=35	accepted=35	integrity_ok=35	tcb_up_to_date=asserted:35
+private-ai-verifier/near-ai-gateway/v1	n=3	accepted=3	integrity_ok=3	tcb_up_to_date=asserted:3
+private-ai-verifier/phala-direct/v1	n=24	accepted=24	integrity_ok=24	tcb_up_to_date=asserted:24
+private-ai-verifier/tinfoil/v1	n=1	accepted=1	integrity_ok=1	tcb_up_to_date=asserted:1
+privatemode-proxy/co-deployed-contrast/v1	n=1	accepted=1	integrity_ok=1	tcb_up_to_date=unknown:1
