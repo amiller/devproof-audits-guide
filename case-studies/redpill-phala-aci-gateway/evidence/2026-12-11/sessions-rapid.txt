@@ -1,0 +1,2 @@
+67 sessions, 67 integrity ok, 67 accepted under the default claim policy
+exit 0
