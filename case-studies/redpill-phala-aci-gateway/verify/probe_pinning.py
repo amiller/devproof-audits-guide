@@ -17,7 +17,8 @@ def send(session_ids):
     receipt = None
     if rid:
         rr = requests.get(f"https://{host}/v1/aci/receipts/{rid}", timeout=60, headers={"Authorization": f"Bearer {key}"})
-        receipt = rr.json() if rr.ok else {"fetch_status": rr.status_code, "body": rr.text[:300]}
+        rr.raise_for_status()
+        receipt = rr.json()
     return r, receipt
 
 
@@ -27,7 +28,7 @@ def summarize(label, r, receipt):
     if receipt is None:
         print("   receipt: none (headers:", {k: v for k, v in r.headers.items() if "aci" in k.lower()}, ")")
         return
-    events = {e["type"]: e for e in receipt.get("event_log", [])}
+    events = {e["type"]: e for e in receipt["event_log"]}
     print("   receipt events:", list(events))
     print("   upstream.verified:", json.dumps(events.get("upstream.verified"))[:400])
 
