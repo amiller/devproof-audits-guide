@@ -1,5 +1,7 @@
 # RedPill / Phala shared ACI gateway — DevProof Report
 
+> **Re-check, 2026-12-02:** Phala, the audited party, re-ran this study's checks and reports G1, G2, G3 and G5 fixed on the current deployment and G4 open; see [PHALA-RECHECK-2026-12-02.md](PHALA-RECHECK-2026-12-02.md) and [evidence/2026-12-02/](evidence/2026-12-02/). This report has not yet been re-assessed.
+
 **Date:** 2026-08-18 · **Platform:** dstack on Intel TDX (`dstack-0.5.9-bd369a8c`, no GPU in this TD) · **Attested workload:** `Dstack-TEE/private-ai-gateway` @ `30296dd` (source declaration; not rebuilt)
 **Live:** `tee.redpill.ai` · `inference.phala.com` · `api.redpill.ai` — one CVM, one workload keyset (`sha256:c6e808d3…`), three hostnames, each with its own SPKI in the attested keyset
 **Reproduced by:** `verify/probe_gateway.py`, `verify/probe_receipts.py` (live receipts, both regimes) and `../aci-protocol/verify/aci_verify.py`; quote checked with the upstream `aci` client at `Dstack-TEE/private-ai-gateway@HEAD`

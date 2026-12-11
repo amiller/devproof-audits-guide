@@ -1,0 +1,27 @@
+# 2026-12-02T22:27:51Z  python verify/probe_gateway.py
+G1 — legacy /v1/attestation/report, one nonce, several model names
+   tee.redpill.ai             ath-maas/ovisocr3                  addr=0x4d308a959c… report_data_binds=True key_derives=True quote=True
+   tee.redpill.ai             anthropic/claude-opus-5            HTTP 404 (no attestation returned)
+   tee.redpill.ai             does/not-exist-xyz                 HTTP 404 (no attestation returned)
+   api.redpill.ai             openai/gpt-5-nano                  HTTP 404 (no attestation returned)
+   -> attestations returned for models the TEE host does not serve: 0 of 3  (0 means the model parameter is enforced)
+   -> distinct signing addresses across returned attestations: 1
+
+G5 — one attested keyset, two serving regimes
+   tee.redpill.ai             keyset=sha256:a5dc70999a4571bbb…  models=34  tee_only=True
+   inference.phala.com        keyset=sha256:a5dc70999a4571bbb…  models=34  tee_only=True
+   api.redpill.ai             keyset=sha256:a5dc70999a4571bbb…  models=34  tee_only=True
+   -> same workload keyset on every host: True
+   -> models on api.redpill.ai absent from the TEE-only hosts: 0
+      e.g. []
+
+OS — resolve the attested os-image-hash against dstack's published archive
+   image label       dstack-0.5.15
+   os_image_hash     4597735f1a38ad8ec9f781356b88737f…
+   hash == sha256(sha256sum.txt):        True
+   metadata.json listed in sha256sum.txt: True
+   -> version 0.5.15, is_dev=False
+
+The TDX quote itself is not checked here — run:
+  pap verify https://tee.redpill.ai   (Private AI Proxy; `aci` is its legacy alias)
+(pap has no OS policy; the OS check above resolves it)
