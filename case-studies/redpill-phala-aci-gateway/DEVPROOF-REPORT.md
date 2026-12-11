@@ -1,6 +1,6 @@
 # RedPill / Phala shared ACI gateway — DevProof Report
 
-> **Re-check, 2026-12-02:** Phala, the audited party, re-ran this study's checks and reports G1, G2, G3 and G5 fixed on the current deployment and G4 open; see [PHALA-RECHECK-2026-12-02.md](PHALA-RECHECK-2026-12-02.md) and [evidence/2026-12-02/](evidence/2026-12-02/). This report has not yet been re-assessed.
+> **Re-assessed 2026-12-11: ✅ Stage 1 for the gateway hop.** G1, G2, G3 and G5 are fixed on both channels, confirmed by an independent re-run; see [Re-assessment](#re-assessment-2026-12-11-stage-1-for-a-client-that-pins-upstreams-and-watches-the-allowlist) below and [evidence/2026-12-11/](evidence/2026-12-11/). Phala's own re-check is in [PHALA-RECHECK-2026-12-02.md](PHALA-RECHECK-2026-12-02.md). The August 2026 audit follows the re-assessment unchanged.
 
 **Date:** 2026-08-18 · **Platform:** dstack on Intel TDX (`dstack-0.5.9-bd369a8c`, no GPU in this TD) · **Attested workload:** `Dstack-TEE/private-ai-gateway` @ `30296dd` (source declaration; not rebuilt)
 **Live:** `tee.redpill.ai` · `inference.phala.com` · `api.redpill.ai` — one CVM, one workload keyset (`sha256:c6e808d3…`), three hostnames, each with its own SPKI in the attested keyset
@@ -8,9 +8,39 @@
 
 **DevProof question:** can the operator read, redirect, or substitute a prompt without it showing up in attestation? This is an aggregator, so the question splits: what the gateway itself can do, and what it can do to the upstream hop.
 
-**Verdict: ❌ Stage 0.** The ACI chain on this deployment is sound and independently reproducible — quote, keyset binding, measured Compose, live TLS SPKI all check out, and the OS is now the production image. Stage 0 rests on **G1**, a live compatibility endpoint that mints a passing attestation for models this gateway never serves in a TEE, plus an operator surface (**G2**, **G3**) that attestation cannot rule out.
+**Verdict on 2026-08-18: ❌ Stage 0.** The ACI chain on this deployment is sound and independently reproducible — quote, keyset binding, measured Compose, live TLS SPKI all check out, and the OS is now the production image. Stage 0 rests on **G1**, a live compatibility endpoint that mints a passing attestation for models this gateway never serves in a TEE, plus an operator surface (**G2**, **G3**) that attestation cannot rule out.
 
 This deployment moved to the production OS between 2026-08-13 and 2026-08-18, closing the dev-image root-SSH path that [PR #12](https://github.com/amiller/awesome-private-inference/pull/12) documented. That correction is reflected below.
+
+---
+
+## Re-assessment, 2026-12-11: Stage 1 for a client that pins upstreams and watches the allowlist
+
+On 2026-12-11 the author re-ran every check against the releases then running: gateway commit `be2eb416…` on both channels, stable compose `86024c7a…` (release `gateway-stable-2026-12-07`), rapid compose `d34c56c5…`. The tools were this study's scripts, Private AI Proxy 0.14.0 and a live API key. Outputs are in [evidence/2026-12-11/](evidence/2026-12-11/). Phala's 2026-12-02 account holds.
+
+| Finding (2026-08-18) | Status on 2026-12-11, both channels |
+|---|---|
+| **G1** legacy endpoint attests any `model` | Fixed. The listed model gets the gateway report; `anthropic/claude-opus-5`, `does/not-exist-xyz` and `openai/gpt-5-nano` get 404 |
+| **G2** operator root-key input | Fixed. `allowed_envs` has no `DSTACK_ROOT_PUBLIC_KEY` and the measured compose has no `pre_launch_script`. The no-sshd check on the 0.5.15 production image is Phala's and was not re-run; the image is unchanged since |
+| **G3** public logs with raw error detail | Fixed. `public_logs: false`, `RUST_LOG=info` |
+| **G4** routing set outside the measurement | Open for clients that don't pin sessions; a client that pins closes it (below) |
+| **G5** one keyset over a host that wasn't TEE-only | Fixed. Every hostname reports `tee_only: true` and serves the same 36 models; `anthropic/claude-opus-5` on `api.redpill.ai` returns 404 `model_not_found` |
+| Receipts | All seven §9.2/§9.3 checks pass on a live `qwen/qwen-2.5-7b-instruct` completion with `aci_verified: true` |
+| `pap verify` with the channel's app id and the Base KMS root | 6/6 |
+| Upstream sessions | 68/68 (stable) and 67/67 (rapid) recompute and are accepted |
+
+The stage is scored for a client that uses every control the service offers. Two of those controls carry the verdict.
+
+**Pinning upstream sessions.** The client lists the sessions for its model, reads each upstream's measured compose from the session evidence, and pins the ones it accepts with `provider.aci_session_ids` (§5.3). The gateway enforces the pin in measured code. A pin to a random session id was refused with HTTP 412 `session_not_accepted`, and the receipt has no `request.forwarded` event; a pin to a live session was served, and `upstream.verified` cites that session (`evidence/2026-12-11/pin-*.txt`, `verify/probe_pinning.py`). The upstream compose behind the pinned session (`74a670b5…`, one GPU host serving several models) pins its images by digest and its weights by HuggingFace revision and a sha256 manifest, so the client has something concrete to check. The model machines themselves are outside this study.
+
+**Watching the app contract.** Each channel's app contract is owned by a 2-of-3 Safe (`0x1F2309c1…`) with no timelock. dstack derives every key the gateway holds from the app id and the key's path, and the compose hash is not an input (`derive_k256_key(&self.state.k256_key, &app_id)`, `kms/src/main_service.rs:324` at dstack `v0.5.16`). Both contracts predate dstack's app key epochs (`currentAppEpoch()` reverts), so the keys cannot be rotated. The gateway derives its TLS keys the same way (path `tls/<domain>`), so every approved compose and every replica present the same SPKI, and a client pinned to that SPKI cannot tell from the connection which version answered. The KMS releases keys only to allowlisted composes, so the client checks before sending that the allowlist, read from the contract's events, holds only versions it accepts. On 2026-12-11 the stable allowlist held only the running `86024c7a…`; the pre-fix `e5b009c0…` and the 2026-12-02 `e9d893dc…` had been removed. The gateway stores no user data between requests, so an upgrade without notice reaches only prompts sent after it, and the allowlist check refuses those.
+
+**On the default path these protections are absent.** Phala's client does neither check: `pap verify --accept-subject app-id:…` accepts any compose the Safe approves, and requests go to whichever upstream the operator's table selects among those passing the PhalaDirect rules (production OS, current TCB, a published KMS; the per-app allowlist from [#728](https://github.com/Dstack-TEE/private-ai-gateway/pull/728) is not set). Two fixed keys also reach past data:
+
+- E2EE requests use a fresh client key against the gateway's fixed key (`spec/e2ee-v2.md`), so any future approved compose can decrypt E2EE ciphertext recorded today. TLS traffic uses fresh session keys and is not affected.
+- Without a client-supplied `prompt_cache_key`, the gateway sends the control plane an HMAC of each conversation's opening (`src/middleware/request_features.rs`) under a fixed key that every future approved compose receives.
+
+**Not reproduced:** the running gateway build. Phala rebuilt commit `9bbd127…` on 2026-12-02; both channels now run `be2eb416…` (`build_output_sha256` `de94e971…`), which has not been rebuilt.
 
 ---
 
