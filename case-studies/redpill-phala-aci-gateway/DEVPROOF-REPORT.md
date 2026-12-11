@@ -40,7 +40,7 @@ The stage is scored for a client that uses every control the service offers. Two
 - E2EE requests use a fresh client key against the gateway's fixed key (`spec/e2ee-v2.md`), so any future approved compose can decrypt E2EE ciphertext recorded today. TLS traffic uses fresh session keys and is not affected.
 - Without a client-supplied `prompt_cache_key`, the gateway sends the control plane an HMAC of each conversation's opening (`src/middleware/request_features.rs`) under a fixed key that every future approved compose receives.
 
-**Not reproduced:** the running gateway build. Phala rebuilt commit `9bbd127…` on 2026-12-02; both channels now run `be2eb416…` (`build_output_sha256` `de94e971…`), which has not been rebuilt.
+**Build reproduced.** Running the pinned launcher (`f1036f40…`, unchanged since Phala's 2026-12-02 rebuild and build-attestation check) on commit `be2eb416…` with the measured source digest `d4594aac…` produces `build_output_sha256` `de94e971…`, the value both channels report (`evidence/2026-12-11/provenance-rebuild.txt`).
 
 ---
 

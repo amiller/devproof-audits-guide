@@ -19,4 +19,6 @@ Running at the time: both channels on gateway commit `be2eb416…`, `build_outpu
 
 Key derivation, read in `Dstack-TEE/dstack` at `origin/next` `e6ea4643`: `derive_app_keys` (`dstack/kms/src/main_service.rs:459`) derives the app's k256 key from the root key, app id and app epoch; `GetKey` (`dstack/guest-agent/src/rpc_service.rs:783-788`) derives each path key from that k256 key and the path. The compose hash is not an input. Release `v0.5.16` is the same without epochs: `derive_k256_key(&self.state.k256_key, &app_id)` (`kms/src/main_service.rs:324`), and `GetKey` derives from that key and the path (`guest-agent/src/rpc_service.rs:459`, `:471`). The gateway compose derives its TLS key the same way (`tls/<domain>`; its comment: "The key changes only with a new app ID or KMS").
 
-Not re-run here: the gateway rebuild (the running commit `be2eb416…` is newer than the `9bbd127…` Phala rebuilt on 2026-12-02), and the OS-image sshd check (`../2026-12-02/os-image-0.5.15.txt`; the OS image is unchanged).
+`provenance-rebuild.txt`: the pinned launcher builds commit `be2eb416…` to `build_output_sha256` `de94e971…`, matching both channels. The launcher's GitHub build attestation was not re-checked; the launcher image is unchanged since `../2026-12-02/provenance-rebuild.txt`.
+
+Not re-run here: the OS-image sshd check (`../2026-12-02/os-image-0.5.15.txt`; the OS image is unchanged).
