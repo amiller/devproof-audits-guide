@@ -384,6 +384,7 @@ The slots-tally is the new contribution. The Go reference confirms the launch me
 | Per-request client nonce | ✅ | ❌ — freshness via live TLS pin, not a nonce |
 | Live GPU NRAS per request | ✅ | ❌ — boot-time only |
 
+
 Tinfoil closes the compose-hash backdoor that defines the Phala/NEAR class. It introduces a *narrower* operator surface (the external-config disk) which is at least introspectable from the attested config.
 
 ---

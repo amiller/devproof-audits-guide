@@ -13,7 +13,7 @@
 |-------|--------|-------|
 | TEE Attestation | PASS/FAIL | Trust Center verification |
 | Hardware Integrity | PASS/FAIL | Intel TDX quote |
-| Transparency Log | PASS/FAIL | Base KMS = PASS, Pha KMS = FAIL |
+| Transparency Log | PASS/FAIL | On-chain (Base or Ethereum) KMS = PASS, Pha KMS = FAIL |
 | Reproducible Build | PASS/FAIL | Can rebuild from source? |
 | Source Provenance | PASS/FAIL | Commit → image → compose chain documented? |
 
@@ -76,7 +76,7 @@
 
 ### 1. Check Trust Center
 
-Visit: https://trust.phala.com/app/<app-id>
+Visit: https://trust.phala.com/app/<app-id> (offline while it is redesigned, Dec 2026)
 
 - [ ] Status shows "Completed"
 - [ ] Attestation is recent
@@ -87,6 +87,7 @@ Visit: https://trust.phala.com/app/<app-id>
 curl https://<app-id>-8090.<cluster>.phala.network/
 ```
 
+- [ ] Guest agent (8090) opened (Domains → Guest agent → Add), or the app serves its own attestation endpoint
 - [ ] compose_hash matches expected
 - [ ] dstack version is current
 
@@ -101,6 +102,6 @@ git clone <repo-url>
 
 ## References
 
-- Trust Center: https://trust.phala.com/app/<app-id>
-- 8090 Metadata: https://<app-id>-8090.<cluster>.phala.network/
+- Trust Center: https://trust.phala.com/app/<app-id> (offline while it is redesigned, Dec 2026)
+- 8090 Metadata: https://<app-id>-8090.<cluster>.phala.network/ (if the owner opened it)
 - Source Repository: <repo-url>

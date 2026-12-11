@@ -10,7 +10,7 @@ The goal is [ERC-733 Stage 1](references/erc733-summary.md): proving the develop
 
 **The most important thing:** TEE protects against the cloud provider, not the operator.
 
-Users see attestation and think they're safe. But the operator who runs `phala cvms create` controls:
+Users see attestation and think they're safe. But the operator who runs `phala deploy` controls:
 - The docker-compose.yml (what code runs)
 - Environment variables in `allowed_envs` (runtime configuration)
 - When to upgrade (and to which version)
@@ -51,7 +51,7 @@ If a URL MUST be configurable, it should NOT handle user data.
 
 ## 3. Pha KMS vs Base KMS
 
-Phala offers two KMS options:
+Phala offers three KMS options: Pha (off-chain, the default) and on-chain KMS on Base or Ethereum (Base shown below; Ethereum is the same):
 
 | Feature | Pha KMS | Base KMS |
 |---------|---------|----------|
@@ -62,7 +62,7 @@ Phala offers two KMS options:
 
 With Pha KMS, the Trust Center shows current state only. You can see what's running NOW, but not what ran last week.
 
-With Base KMS, every `phala cvms upgrade` emits an on-chain event. You can query: "What compose hash was active at block X?" This enables full retroactive audit.
+With Base KMS, every upgrade (`phala deploy --cvm-id …`) emits an on-chain event. You can query: "What compose hash was active at block X?" This enables full retroactive audit.
 
 **Recommendation:** Use Base KMS for any app that claims transparency.
 
@@ -125,7 +125,7 @@ grep -rn "known issue\|mismatch\|workaround\|TODO.*security" --include="*.py" --
 
 ## 7. Trust Center Shows Current State Only
 
-Phala's Trust Center (`trust.phala.com/app/<id>`) shows:
+Phala's Trust Center (`trust.phala.com/app/<id>`, offline while it is redesigned, Dec 2026) shows:
 - Current compose hash
 - Current attestation status
 - When last updated
@@ -195,7 +195,7 @@ The app was still vulnerable (configurable URL), but the transparency tooling wa
 
 ## 11. Compose Hash Verification (For Third-Party Auditors)
 
-**Important:** `phala cvms attestation` only works for apps YOU own. For third-party auditing, use the 8090 metadata endpoint.
+**Important:** `phala cvms attestation` only works for apps YOU own. For third-party auditing, use the 8090 metadata endpoint where the app owner has turned it on (off by default on Phala Cloud since 2026-10-14, after the [guest-agent incident](https://phala.com/posts/2026-10-post-mortem-dstack-guest-agent-vulnerability)), or `/v1/aci/attestation` for ACI services.
 
 **The Formula:**
 ```
@@ -210,6 +210,9 @@ curl -s "https://<app-id>-8090.<cluster>.phala.network/"
 # The tcb_info is in a <textarea readonly> element
 # Extract and decode HTML entities to get JSON
 # app_compose is a field in that JSON
+
+# ACI services: app_compose is in the attestation response (jq -j: -r adds a newline and breaks the hash)
+curl -s "https://<host>/v1/aci/attestation?nonce=$(openssl rand -hex 32)" | jq -j .attestation.evidence.app_compose | sha256sum
 ```
 
 **Verification script:** `tools/verify-compose-hash.py`
@@ -238,8 +241,8 @@ curl -s "https://<app-id>-8090.<cluster>.phala.network/"
 4. Image references - pinned by digest or using env vars?
 
 **Advanced verification tools:**
-- `@phala/dstack-verifier` package (trust-center repo): Full attestation verification
-- Trust Center UI: `https://trust.phala.com/app/<app-id>`
+- dstack-verifier (image `ghcr.io/dstack-tee/dstack-verifier`, `POST /verify` with `quote`, `event_log`, `vm_config`, or an `attestation`): Full attestation verification; `pap verify` for ACI services
+- Trust Center UI: `https://trust.phala.com/app/<app-id>` (offline while it is redesigned, Dec 2026)
 
 ---
 
@@ -257,7 +260,7 @@ Deployed commit (in image tag) → what's actually running in TEE
 - Deployed version (`58ad3f2` from tag `v1.1.0-58ad3f2`): Key derivation fixed
 
 **How to trace correctly:**
-1. Get compose hash from 8090 endpoint
+1. Get compose hash from 8090 endpoint (if the owner opened it) or the ACI attestation response
 2. Find image tag in `docker_compose_file` within app_compose
 3. Image tag often contains commit SHA (e.g., `v1.1.0-58ad3f2`)
 4. Checkout THAT commit, not branch HEAD
@@ -289,16 +292,16 @@ error: could not compile `dcap-qvl` (lib) due to 10 previous errors
 ```
 
 **Workarounds:**
-1. Use **trust.phala.com** for attestation verification (recommended)
+1. Use **trust.phala.com** for attestation verification (recommended; offline while it is redesigned, Dec 2026. Reference measurements are at [cloud.phala.com/reference-values](https://cloud.phala.com/reference-values))
 2. Use **verify-compose-hash.py** for compose hash verification only
-3. Wait for pre-built Docker images from Phala team
+3. Use the pre-built `ghcr.io/dstack-tee/dstack-verifier` image (`POST /verify` with `quote`, `event_log`, `vm_config`, or an `attestation`)
 
 **What you CAN verify without trust-center:**
 - Compose hash (sha256 of app_compose string)
 - app_compose contents (allowed_envs, docker_compose_file, features)
 - Image digests (docker pull + inspect)
 
-**What REQUIRES trust-center or trust.phala.com:**
+**What needs a full verifier (dstack-verifier, or trust.phala.com when it returns):**
 - TDX quote verification (cryptographic attestation)
 - RTMR computation (OS measurement)
 - Full TCB verification chain
@@ -437,7 +440,7 @@ Management APIs that expose raw container logs (`docker compose logs`) give the 
 |-----------|---------|------|------|
 | compose-manager | POST /compose/logs | BEARER_TOKEN | Raw docker logs, unfiltered |
 | Datadog agent | DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL=true | None (inside CVM) | All container logs to operator endpoint |
-| dstack public_logs | /v1/worker/info (default: public) | None | Container logs if enabled |
+| dstack public_logs | /v1/worker/info (public only if the owner opened 8090 and `public_logs` is on) | None | Container logs if enabled |
 
 **The fix:** Disable blanket log collection. Audit what each component logs at the configured level. Sanitize error messages.
 

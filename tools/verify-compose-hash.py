@@ -2,6 +2,10 @@
 """
 Verify dstack app compose hash from the 8090 metadata endpoint.
 
+The 8090 guest-agent route is off by default on Phala Cloud since 2026-10-14;
+it answers only for apps whose owner opened it. For ACI services, use
+/v1/aci/attestation instead (see framework/AUDIT-GUIDE.md).
+
 Usage:
     ./verify-compose-hash.py <app-id> [cluster]
 
@@ -18,7 +22,7 @@ import urllib.request
 CLUSTERS = {
     "dstack-pha-prod9": "dstack-pha-prod9.phala.network",
     "dstack-base-prod7": "dstack-base-prod7.phala.network",
-    "dstack-prod5": "dstack-prod5.phala.network",
+    "dstack-pha-prod5": "dstack-pha-prod5.phala.network",
 }
 
 def fetch_8090_page(app_id: str, cluster: str) -> str:
@@ -59,7 +63,12 @@ def main():
 
     print(f"Fetching metadata for {app_id} on {cluster}...")
 
-    html_content = fetch_8090_page(app_id, cluster)
+    try:
+        html_content = fetch_8090_page(app_id, cluster)
+    except OSError as e:  # URLError, HTTPError and timeouts are all OSError
+        print(f"8090 not reachable ({e}): off by default on Phala Cloud since 2026-10-14; "
+              "ask the app owner to open it, or use /v1/aci/attestation for ACI services")
+        sys.exit(2)
     tcb_info = extract_tcb_info(html_content)
 
     matches, expected, computed = verify_compose_hash(tcb_info)

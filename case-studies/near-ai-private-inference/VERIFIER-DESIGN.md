@@ -128,6 +128,8 @@ manifest" is the missing piece. Phala has an analogue at
 (centralized API). NEAR does not have an equivalent; no
 `cloud-api.near.ai/v1/apps/...` route exists (`404`).
 
+*Note from Phala, 2026-12-02: that route now needs a Phala Cloud login and covers only opted-in apps. Phala publishes reference values (OS images, KMS roots, gateways) at cloud.phala.com/reference-values.*
+
 ---
 
 ## 5. Verifier algorithm (closed chain)

@@ -3,3 +3,4 @@ package-lock.json
 package.json
 **/sources/
 .claude/
+__pycache__/
