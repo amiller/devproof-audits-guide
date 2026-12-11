@@ -1,0 +1,9 @@
+== pin bogus 2b9cf75bcc73: HTTP 412
+   body: {"error":{"message":"none of the requested attested sessions is available for model qwen/qwen-2.5-7b-instruct; pinned sessions may have been superseded by re-verification, so re-list /v1/aci/sessions and retry","type":"session_not_accepted","code":null,"param":null}}
+   receipt events: ['request.received', 'upstream.verified', 'response.returned']
+   upstream.verified: {"model_id": "qwen/qwen-2.5-7b-instruct", "reason": "none of the requested attested sessions is available for model qwen/qwen-2.5-7b-instruct; pinned sessions may have been superseded by re-verification, so re-list /v1/aci/sessions and retry", "required": true, "result": "failed", "type": "upstream.verified"}
+== pin real 474eafdbac2e: HTTP 200
+   body: {"id":"req_e2a00a27a18ad2e3727d1c899208a739","object":"chat.completion","created":1797004943,"model":"qwen/qwen-2.5-7b-instruct","choices":[{"index":0,"message":{"role":"assistant","content":"Ok.","reasoning_content":null},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":32,"total_t
+   receipt events: ['request.received', 'middleware.forwarded', 'route.selected', 'request.forwarded', 'upstream.verified', 'response.received', 'response.returned']
+   upstream.verified: {"model_id": "qwen/qwen-2.5-7b-instruct", "required": true, "result": "verified", "session_id": "474eafdbac2eb6ab48818a3738c7837ce03800e5e5894631ad9e53de407ee2d5", "type": "upstream.verified"}
+exit 0

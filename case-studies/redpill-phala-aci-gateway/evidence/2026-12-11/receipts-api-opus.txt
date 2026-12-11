@@ -1,0 +1,5 @@
+POST https://api.redpill.ai/v1/chat/completions  model=anthropic/claude-opus-5  -> HTTP 404
+  X-ACI-Version=aci/1  X-ACI-Keyset-Digest=sha256:d9abe2187d6258e4a…
+  X-Receipt-Id=None
+  body: b'{"error":{"message":"no route available for model anthropic/claude-opus-5","type":"model_not_found","code":null,"param":null}}'
+exit 1
