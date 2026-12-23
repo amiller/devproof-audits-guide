@@ -1,0 +1,10 @@
+# Gateway rebuild on 2026-12-11, 16:46-16:50 UTC (author's build host), for the commit both channels ran
+docker run -d --name gw-repro-be2eb416 -e PRIVATE_AI_GATEWAY_REPO_URL=https://github.com/Dstack-TEE/private-ai-gateway.git -e PRIVATE_AI_GATEWAY_REPO_COMMIT=be2eb4164b775d6e52e8a9badb02a1a9232442bf -e PRIVATE_AI_GATEWAY_SOURCE_SHA256=d4594aace61f06cc9b0ec9f86b60d0ee36b267616e6d11b6cc59b890c8fee8b3 ghcr.io/redpill-ai/private-ai-launcher@sha256:f1036f4008ade50ce894e1daa43c0cf997b534a004d014798c2cb9b782d1b236
+docker exec gw-repro-be2eb416 cat /etc/git-launcher/gateway.conf
+REPO_URL=https://github.com/Dstack-TEE/private-ai-gateway.git
+COMMIT_SHA=be2eb4164b775d6e52e8a9badb02a1a9232442bf
+WORK_DIR=/work/gateway
+LAUNCHER_SOURCE=https://github.com/redpill-ai/private-ai-launcher@eba94d9bf8dbffcbbfd4e193eefb2a7c7cf22b6e
+BUILD_OUTPUT_SHA256=de94e971e8906f6e4cacfd95e00e1c9bb7038e6d4f1ffab8674ac7bf32dc5874
+SOURCE_SHA256=d4594aace61f06cc9b0ec9f86b60d0ee36b267616e6d11b6cc59b890c8fee8b3
+-> BUILD_OUTPUT_SHA256 matches the build_output_sha256 both channels report (de94e971…). The hash is computed by the pinned launcher, as in ../2026-12-02/provenance-rebuild.txt. The gateway then exits: no runtime config is mounted.

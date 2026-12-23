@@ -1,0 +1,27 @@
+G1 — legacy /v1/attestation/report, one nonce, several model names
+   rapid.inference.phala.com  ath-maas/ovisocr3                  addr=0xbe97aa655f… report_data_binds=True key_derives=True quote=True
+   rapid.inference.phala.com  anthropic/claude-opus-5            HTTP 404 (no attestation returned)
+   rapid.inference.phala.com  does/not-exist-xyz                 HTTP 404 (no attestation returned)
+   rapid.api.redpill.ai       openai/gpt-5-nano                  HTTP 404 (no attestation returned)
+   -> attestations returned for models the TEE host does not serve: 0 of 3  (0 means the model parameter is enforced)
+   -> distinct signing addresses across returned attestations: 1
+
+G5 — one attested keyset, two serving regimes
+   rapid.inference.phala.com  keyset=sha256:401dc3f61b8185e12…  models=36  tee_only=True
+   venice.phala.com           keyset=sha256:401dc3f61b8185e12…  models=36  tee_only=True
+   rapid.api.redpill.ai       keyset=sha256:401dc3f61b8185e12…  models=36  tee_only=True
+   -> same workload keyset on every host: True
+   -> models on rapid.api.redpill.ai absent from the TEE-only hosts: 0
+      e.g. []
+
+OS — resolve the attested os-image-hash against dstack's published archive
+   image label       dstack-0.5.15
+   os_image_hash     4597735f1a38ad8ec9f781356b88737f…
+   hash == sha256(sha256sum.txt):        True
+   metadata.json listed in sha256sum.txt: True
+   -> version 0.5.15, is_dev=False
+
+The TDX quote itself is not checked here — run:
+  pap verify https://rapid.inference.phala.com   (Private AI Proxy; `aci` is its legacy alias)
+(pap has no OS policy; the OS check above resolves it)
+exit 0
